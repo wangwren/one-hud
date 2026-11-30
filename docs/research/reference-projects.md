@@ -80,6 +80,26 @@
 - **支持多个工具的项目都在命令里写明是哪个工具**：ccusage 用子命令（Claude 用 `ccusage statusline`，Codex 用 `ccusage codex statusline --mcp`），token-tracker 每个工具一份脚本
 - ccusage 文档说 Codex 可以通过 `[tui] status_line_provider` 指定一个 MCP 服务来提供状态栏。MCP 服务在这里指 Codex 启动后一直保持连接的外部程序。这与 [host-interfaces.md](host-interfaces.md) 里「Codex 不能接管」的结论冲突，待核对 Codex 官方文档
 
+## 清洗不可信文字的做法对比
+
+> 核对日期：2026-11-29。claude-hud 看提交 `936d537`，token-tracker 看提交 `990ef70`。
+
+- **claude-hud 做了**：`src/utils/sanitize.ts` 的 `sanitizeDisplayText` 删掉以 ESC 开头的终端命令（颜色光标类、窗口标题 / 链接 / 剪贴板类、其他）、控制字符、DEL、能让文字倒着显示的字符。处理方式是直接删除。调用处约 30 个，数据进来时（`stdin.ts`、`transcript.ts`、`config.ts` 等）和渲染时（`render/parts.ts`、`render/vcs.ts` 等）都有
+- **token-tracker 没做**：`templates/claude_statusline.py` 里项目名（目录名）、git 分支、模型名拿到就直接加颜色打印；代码里匹配颜色码的正则只用来计算自家彩色文字的显示宽度
+
+one-hud 的取舍：字符范围参考 claude-hud；改成替换为 `?` 而不是删除；只在两个入口处理，不分散
+
+## claude-hud 查 git 的做法
+
+> 核对日期：2026-11-29，提交 `936d537`，代码在 `collector.mjs`、`src/git.ts`。
+
+- **不缓存**：每次刷新直接运行 `git status --porcelain=v2 --branch -z --ignore-submodules=dirty`，超时 1 秒；超时就改用 `git rev-parse --abbrev-ref HEAD` 只取分支名（也是 1 秒）；输出上限 1 MB
+- **不加锁**：`--no-optional-locks` 和环境变量 `GIT_OPTIONAL_LOCKS=0`，避免和用户自己的 git 操作争 `index.lock`
+- **不弹密码、不联网**：`GIT_TERMINAL_PROMPT=0`、`GCM_INTERACTIVE=Never`、`GIT_NO_LAZY_FETCH=1`、`-c protocol.allow=never`
+- **不执行仓库配置里的命令**：`-c core.fsmonitor=false`；仓库级（非全局、非系统级）的 filter 驱动逐个清空。注释原话：「A repository's own config is as untrusted as its files, and git runs commands it names.」
+
+one-hud 照搬这套做法
+
 ## 对 one-hud 的取舍
 
 | 方面 | 做法 | 来源 |

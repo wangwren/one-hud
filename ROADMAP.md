@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-**阶段 0：调研与规划。** 第一版范围已定，技术栈定为 Rust，架构草案已写成 [docs/design/architecture.md](docs/design/architecture.md)，目录结构、模块依赖规则、架构图已定，第十节还有几项建议待确认。
+**阶段 0：调研与规划，已收尾。** 范围、技术栈、架构、目录结构、显示设计都已定（[architecture.md](docs/design/architecture.md)、[display.md](docs/design/display.md)）。下一步是初始化 Cargo 项目，进入第一版实现。
 
 ## 已确定的决策
 
@@ -18,6 +18,23 @@
 - 2026-11-29 技术栈定为 Rust。理由：编译成单个文件，用户不用装运行环境，配置里的路径不会因为换 Node 版本而失效；程序小、内存低（本机实测同类 Rust、Go 小工具峰值内存 3–7 MB、启动约 4 ms，Node 空跑 38 MB、22 ms）；`Option` 适合「字段可能缺失」；serde_json 能保住用户配置文件原来的键顺序。代价是学习成本，作者愿意承担
 - 2026-11-29 安装流程：装好程序后运行 `one-hud setup`，扫描本机已装的工具，列清单确认一次后统一配置；已有状态栏的默认跳过；可反复运行，可整体还原
 - 2026-11-29 目录结构与模块依赖规则（architecture.md 第六、七节）：单个 crate，`lib.rs` 加 `main.rs`；`render/` 不能用 `hosts/`；读输入、运行外部命令、写文件各只在一处；依赖规则用测试检查
+- 2026-11-29 第一版不读会话记录，只用官方 JSON 和 git；读会话记录能做的功能列入「后续版本候选」
+- 2026-11-29 快照收两个工具字段的总和，每项允许为空；意思相同、格式不同的合成一种（如额度统一成「名称 + 已用比例 + 重置时刻」）
+- 2026-11-29 外来文字在数据进来时清洗（`hosts/` 转换时、`git.rs` 拿到输出时），控制字符替换成 `?` 而不删除；字符范围参考 claude-hud
+- 2026-11-29 git 不缓存，每次刷新直接查；查改动超时 1 秒，超时只显示分支；照 claude-hud 加三道防护：不加可选锁、不弹密码不联网、不执行仓库配置里的命令
+- 2026-11-29 额度重置时间显示具体时刻：今天只显示时间，不是今天加星期几，已过的不显示；时区优先用终端的 `TZ` 环境变量，再用系统设置，读取失败时标明 `UTC`
+- 2026-11-30 大数字缩写规则（1000 以下原样，往上用 k、M，每个数最多 4 个字符）；英文界面不用缩写（保留 h、m、k、M、Mon、$）；费用带标签「费用约 / cost ~」
+- 2026-11-30 默认显示用方案 B（均衡，两行）
+- 2026-11-30 进度条用刻度格（表示已用比例），不用油量表；进度条和用时图标的字符待定（`▰▱`、`◷` 在作者终端字体 JetBrains Mono 里没有字形，实测会画宽压字）；当前时间带文字标识「现在 / Now」
+- 2026-11-30 英文额度窗口写 `5h`、`7d`；每块开头的英文标签首字母大写（`Context`、`Cost`、`Now`）
+- 2026-11-29 第三方库：serde、serde_json（开 `preserve_order`）、unicode-width、jiff；不引命令行解析、终端颜色、正则、超时这几类库
+- 2026-11-29 one-hud 自己的配置文件用 TOML，引入 toml 库（只开读取功能）
+- 2026-11-29 配置和备份都放 `~/.config/one-hud/`（`config.toml`、`backups/`），遵守 `XDG_CONFIG_HOME`；卸载只把 `statusLine` 一项改回安装前的样子，不用备份盖回整个文件
+- 2026-11-30 显示字符定稿：进度条 `■□`、分隔符 `│`、用时图标 `◔`，Ghostty、iTerm2、「终端」App 实测一致
+- 2026-11-30 5 小时额度加倒计时 `(2h 15m)`，Claude、Antigravity 都显示；不设定时刷新，两个工具都只在交互时刷新
+- 2026-11-30 费用标签改为 `费用 ~$1.24` / `Cost ~$1.24`
+- 2026-11-30 第一版只有显示语言可选（安装时选一次），其余样式固定；颜色、字符、图标集中在 `render/theme.rs`，给以后多套样式留口子
+- 2026-11-30 范围：只做状态栏，不做用量统计报表和模型定价表；Codex 不做「回答后追加两行文字」的变通接入
 - 2026-11-29 许可证 MIT，版权人 wangwren（GitHub 用户名）
 - 2026-11-29 仓库内容：`docs/` 入库；`build/`（生成的 HTML）和 `scripts/docs-html/`（作者本地阅读工具）不入库
 
@@ -31,32 +48,54 @@
 - 2026-11-29 架构草案：[docs/design/architecture.md](docs/design/architecture.md)，含运行方式、入口参数、模块划分、安装流程、平台
 - 2026-11-29 其他状态栏项目简查（ccstatusline、CCometixLine、ccusage），结论补进 [docs/research/reference-projects.md](docs/research/reference-projects.md)
 - 2026-11-29 目录结构、模块依赖规则、架构图，见 [architecture.md](docs/design/architecture.md) 第二、六、七节；架构图是 `docs/design/architecture.svg`，HTML 阅读版生成脚本已支持文档里引用的图片
+- 2026-11-29 初始化 git，首次提交 `3e15061` 推送到 github.com/wangwren/one-hud（公开），GitHub 已识别为 MIT 许可证；提交身份用 GitHub 隐私邮箱
 - 2026-11-29 LICENSE（MIT）；.gitignore 加入 `scripts/docs-html/`
 - 2026-11-29 README.md：项目介绍、支持范围、架构图、原则；使用方式等有可用版本后再补
+- 2026-11-29 梳理 claude-hud、token-tracker 能显示的全部内容及各项数据来源，并给出 one-hud 自己的配色与字符（主色琥珀、颜色只表示紧急程度、`▰▱` 进度条、深浅两种终端底色上对比度都超过 3）和三个显示方案，样例中英双语；又补了两种进度条样式（刻度格、油量表）、信息明暗两层（次要信息用终端的暗淡样式）、用时前的小时钟 `◷`、第一行末尾的当前时间，见 [display.md](docs/design/display.md)
+- 2026-11-29 核对两个参考项目对不可信文字的清洗：claude-hud 有（删除方式、分散约 30 处），token-tracker 没有，结论见 reference-projects.md
+- 2026-11-30 查 crates.io 包名：`one-hud` 未被占用（`cargo search` 无结果，接口返回 404）
+- 2026-11-30 显示设计定稿：[display.md](docs/design/display.md) 重写为规格、配色与字符、参考对比、没采用的做法；新增真实终端预览脚本 `docs/design/display-preview.sh`
 - 2026-11-29 安装 Rust 工具链：rustup，minimal 加 rustfmt、clippy，rustc 1.100.1。rustup 在 `~/.zshenv`、`~/.profile`、`~/.bash_profile` 各加了一行加载 `~/.cargo/env`
 - 2026-11-29 调研不同登录方式下状态栏字段的差异（订阅、API key、云平台、接 DeepSeek、Antigravity 各种认证方式），结论见 [host-interfaces.md 第五节](docs/research/host-interfaces.md#五不同登录方式下的字段差异)
 
 ## 进行中
 
-- 架构建议项待确认：默认显示内容、第一版是否读会话记录、第三方库、配置文件格式等（architecture.md 第十节）
+- 无。作者会新开会话开始写代码，从下面「下一个会话从这里开始」接手
+
+## 下一个会话从这里开始
+
+1. **先读**：CLAUDE.md → 本文件 → [architecture.md](docs/design/architecture.md)（重点第五至十节）→ [display.md](docs/design/display.md)（第一、二节）。显示效果在终端里运行 `bash docs/design/display-preview.sh` 看，浏览器里的样例只做示意
+2. **第一步不写代码**：先进计划模式出第一版实现方案，作者确认后再动手
+3. **实现顺序（草案，计划时再定）**：
+   1. 初始化 Cargo 项目：`cargo init --name one-hud --vcs none`；`Cargo.toml` 写 `license = "MIT"`、edition 2024、clippy 规则禁用 `unwrap`、`expect`；依赖按 CLAUDE.md「已定依赖」
+   2. `snapshot.rs`、`sanitize.rs`、`hosts/claude.rs`：先接 Claude，用按官方文档手写的样本 JSON 测试
+   3. `render/`：按方案 B 实现，颜色和字符全部放 `theme.rs`；`tests/expected/` 做输出比对
+   4. `git.rs`：1 秒超时、三道防护（见 architecture.md 第十节）
+   5. `statusline.rs`、`main.rs`：任何错误至少输出一行，退出码固定 0
+   6. `hosts/antigravity.rs`
+   7. `config.rs`：第一版只有 `language` 一项
+   8. `install/`（`setup`、`uninstall`）：动手前先和作者定「程序装在哪、怎么分发」
+   9. 采集真实输入样本：要临时把工具的状态栏指向采集脚本，会改作者的工具配置，先问作者，采完立即还原
+4. **环境**：Rust 1.100.1 装在 `~/.cargo/bin`，新开的终端已在 PATH 里；本仓库的提交身份已设成 GitHub 隐私邮箱（见 CLAUDE.md「开源约定」），换电脑 clone 后要重设；HTML 阅读版脚本 `scripts/docs-html/` 只在作者本机，不入库
 
 ## 待办
 
 - 程序安装位置与分发方式：待定
-- 初始化 Cargo 项目（架构建议项定完之后）
+- 初始化 Cargo 项目：`cargo init --name one-hud --vcs none`，`Cargo.toml` 写 `license = "MIT"`、edition 2024、clippy 规则；按 architecture.md 第六节建目录
 - 文档语言（README 中文 / 英文 / 双语）
-- 包名、仓库名是否可用
-- 初始化 git 仓库
-- 是否只做状态栏、不做用量统计报表和模型定价表：待确认（建议不做，理由见 reference-projects.md）
-- Codex CLI 以后是否做「每次回答后追加两行文字」的替代方案：待确认（建议不做，等官方开放接口）
 - 采集两边真实的状态栏输入数据作为测试样本（脱敏后入库）。Claude 要覆盖订阅、API key、接 DeepSeek 三种情况；接 DeepSeek 时的模型名、上下文窗口大小、费用怎么报，官方文档都没写
 - 确认 Antigravity `context_window.used_percentage` 的取值范围是 0–100 还是 0–1（文档未写明）
 - 确认 Antigravity `quota` 除 `gemini-weekly` 外还有哪些额度分组名（文档只举了这一个）
-- 取一份 Antigravity 会话记录样本，确认格式（文档只给了位置）。第二版读取工具调用、子代理时需要
 - 核对 Codex 是否支持 `[tui] status_line_provider`（ccusage 文档提到，与「Codex 不能接管」冲突），看 Codex 官方文档
 - 核对 Claude Code 的 `subagentStatusLine` 设置（CCometixLine README 提到，官方文档还没核对）
 - 确认 Antigravity 的 settings.json 是否允许写注释（允许的话，普通 JSON 库读写会丢注释）
 - 实测 Antigravity 状态栏命令带参数（按 `sh -c` 规则可行，文档没有示例）
+
+## 后续版本候选
+
+作者可能会做，还没排进计划：
+
+- **读 Claude 会话记录**，显示正在执行的工具、子代理、待办进度、含缓存拆分的 Token 累计，效果参考 claude-hud（读取逻辑在它的 `transcript.js`）。动手前要先解决：增量读取和缓存；格式没有官方说明，工具升级后可能失效；Antigravity 会话记录的格式还没确认，要先取一份样本
 
 ## 阻塞
 
@@ -70,4 +109,5 @@
 - 2026-11-29 架构图：HTML 阅读版里以内嵌图片显示，无界面 Chrome 截图确认浅色、深色模式下文字和箭头都清楚、没有重叠
 - 2026-11-29 README 与架构图更新后重新生成 HTML 阅读版，6 份文档，站内链接和锚点检查 0 个失效；项目文件扫描未发现个人路径、邮箱
 - 2026-11-29 加入 LICENSE、更新 README 与 CLAUDE.md 后重新生成 HTML 阅读版，6 份文档，站内链接和锚点检查 0 个失效
+- 2026-11-30 显示字符：作者在 Ghostty、iTerm2、「终端」App 里运行预览脚本实测，`▰▱`、`⏱️` 有问题，`■□`、`│`、`◔` 三处一致；`display-preview.sh` 用 macOS 自带 bash 3.2 语法检查和干跑通过
 - 2026-11-29 Rust 工具链：`rustc`、`cargo`、`cargo clippy`、`cargo fmt` 的版本命令都正常输出（rustc 1.100.1、cargo 1.100.1、clippy 0.1.100、rustfmt 1.11.0）
