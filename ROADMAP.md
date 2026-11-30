@@ -67,9 +67,11 @@
 
 - 2026-11-30 实现第 ③ 步：`render/`（七个显示块、按宽度降级和折行、颜色集中在 `theme.rs`）、`config.rs`（只有 `language`，写错退回默认，默认按 `LANG` 猜）、`statusline.rs` 串起「读输入 → 转换 → 渲染 → 打印」。输出比对测试 `tests/statusline.rs` 覆盖 display.md 六种情况的中英文、60 列和 20 列宽、`NO_COLOR`、读不到时区、官方完整样例、名字里夹控制字符，期望输出在 `tests/expected/`。手写样本统一用 `doc-` 开头
 
+- 2026-11-30 实现第 ④ 步：`git.rs`，查分支、是否有改动、增删行，每条命令超时 1 秒，输出超过 1 MB 丢弃。动手前逐项对照 claude-hud `collector.mjs`、`src/git.ts`（提交 `936d537`），据此把方案里的 `git diff` 改成 `git diff-index`（`git diff` 会改写 `.git/index`），filter 驱动改用 `--show-scope` 查找，已写进 architecture.md 第十节
+
 ## 进行中
 
-- 第 ④ 步：`git.rs`
+- 第 ⑤ 步：真实环境试用、采集样本。要临时改作者的工具配置，先问作者
 - 待作者看：在 Ghostty 里对照预览脚本，看实际程序的字符和颜色（命令见「下一个会话从这里开始」）
 
 ## 下一个会话从这里开始
@@ -108,7 +110,8 @@
 
 ## 最近验证
 
-- 2026-11-30 第 ③ 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 60 个测试全过。16 份期望输出逐份对照 display.md 检查过，60 列宽的降级结果和 display.md 情况 6 的样例一致。直接运行程序：5 组参数 × 8 种坏输入（空、非 JSON、数组、null、类型不对、二进制、官方样例等），退出码全为 0、输出都不为空。发布版程序 1.2 MB，不进 git 仓库时连续运行 100 次共 0.31 秒
+- 2026-11-30 第 ④ 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 60 个测试全过。`tests/git.rs` 在临时目录建真实仓库，测干净、有改动、只有新文件、没在分支上、还没有提交、不是仓库；另有两项安全测试：先用普通 git 命令确认仓库配置里的 filter 驱动和 fsmonitor 确实会执行命令，再确认 one-hud 查的时候不执行；查完 `.git/index` 的内容和修改时间都没变。耗时（发布版，含 git，每次运行）：one-hud 仓库约 25 毫秒，Homebrew 仓库（3428 个文件）约 35 毫秒，临时造的 5 万个文件的仓库约 167 毫秒
+- 2026-11-30 第 ③ 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 45 个测试全过。16 份期望输出逐份对照 display.md 检查过，60 列宽的降级结果和 display.md 情况 6 的样例一致。直接运行程序：5 组参数 × 8 种坏输入（空、非 JSON、数组、null、类型不对、二进制、官方样例等），退出码全为 0、输出都不为空。发布版程序 1.2 MB，不进 git 仓库时连续运行 100 次共 0.31 秒
 - 2026-11-30 第 ② 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 24 个测试全过。覆盖：两份官方样例的完整转换结果；空输入、字段为 null、类型不对时只少对应一项；名字里的控制字符被替换；Antigravity 停用的、只有剩余数量的额度分组被跳过
 - 2026-11-30 第 ① 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 8 个测试全过；`echo '{}' | one-hud --host=claude` 输出 `one-hud`、退出码 0；`--version`、`--help` 正常。改文档后重新生成 HTML 阅读版 7 份，Markdown 相对链接检查无失效
 - 2026-11-29 文档阶段，没有代码可验证。接口字段来自官方文档页面（链接见 host-interfaces.md），还没有用真实输入数据核对过

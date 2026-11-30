@@ -10,6 +10,7 @@ use jiff::tz::TimeZone;
 use serde_json::Value;
 
 use crate::config::{self, Config};
+use crate::git;
 use crate::hosts::{self, Host, HostInput};
 use crate::render::{self, Options};
 
@@ -48,11 +49,12 @@ fn produce(host: &dyn Host) -> String {
     let config_path = config::path(var("HOME").as_deref(), var("XDG_CONFIG_HOME").as_deref());
     let config = Config::load(config_path.as_deref(), var("LANG").as_deref());
 
-    let snap = host.to_snapshot(&HostInput {
+    let mut snap = host.to_snapshot(&HostInput {
         json: &json,
         columns: var("COLUMNS").and_then(|c| c.trim().parse().ok()),
         now: now.as_second(),
     });
+    snap.git = snap.work_dir.as_deref().and_then(git::query);
     render::render(
         &snap,
         &Options {

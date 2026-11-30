@@ -76,7 +76,7 @@
 <span class="o-strong">one-hud</span> <span class="o-slate">main*</span>                 <span class="o-dim">只新建了文件还没 git add：只显示 *</span>
 <span class="o-strong">one-hud</span> <span class="o-slate">main</span>                  <span class="o-dim">没有改动</span></pre>
 
-增删行用 `git diff --numstat HEAD` 统计工作区相对上次提交的变化：二进制文件不计行数；新建了还没 `git add` 的文件不在统计里，这时只靠分支后的 `*` 表示有改动。
+增删行用 `git diff-index --numstat HEAD` 统计工作区相对上次提交的变化（不用 `git diff`，它会改写 `.git/index`，见 architecture.md 第十节）：二进制文件不计行数；新建了还没 `git add` 的文件不在统计里，这时只靠分支后的 `*` 表示有改动。
 
 ## 二、配色与字符
 
