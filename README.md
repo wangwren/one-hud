@@ -2,7 +2,7 @@
 
 给 AI 编程命令行工具用的统一底部状态栏：一个程序、一份配置，同时接入 Claude Code 和 Antigravity CLI，在输入框下方显示模型、上下文用量、额度、费用和 git 分支。
 
-> 状态：开发中，还没有正式发布，目前只能从源码安装。进度见 [ROADMAP.md](ROADMAP.md)。
+> 状态：第一版 v0.1.0。进度见 [ROADMAP.md](ROADMAP.md)，各版本的变化见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 支持范围
 
@@ -16,19 +16,46 @@
 
 ## 安装
 
-还没有正式发布，现在从源码安装，需要先装 [Rust](https://rustup.rs)：
+在终端里运行：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/wangwren/one-hud/main/install.sh | sh
+```
+
+它会下载最新版放到 `~/.local/bin/one-hud`，然后运行 `one-hud setup`：
+
+- 第一次运行时让你选显示语言，之后可以在 `~/.config/one-hud/config.toml` 里改（`zh` 中文 / `en` 英文）
+- 列出本机装了的工具，直接回车全部配置，也可以输入编号只配其中几个；已经配了别的状态栏的工具会标明「替换」。改任何配置前，原文件都先备份到 `~/.config/one-hud/backups/`
+- 新开会话或发一条消息后，状态栏就会出现
+
+安装脚本不会改你的 shell 配置文件。`~/.local/bin` 不在 PATH 里时，它会告诉你要往 `~/.zshrc` 里加哪一行，加了才能在终端里直接输入 `one-hud`；不加也不影响状态栏。
+
+**更新**：再运行一遍上面那条命令。新版覆盖同一个位置，各工具的配置不用动。
+
+**卸载**：运行 `one-hud uninstall`。可以只选其中几个工具，把它们的状态栏还原成安装前的样子，其余设置不动；所有工具都还原后，会问是否一并删除程序和 `~/.config/one-hud/`，直接回车就删。
+
+**状态栏什么时候刷新**：只在工具有动静时刷新（新消息、状态变化等）。不操作时，用时、当前时间、额度倒计时会停在上次刷新时的值。
+
+### 手动下载
+
+1. 从 [Releases](https://github.com/wangwren/one-hud/releases/latest) 下载 `one-hud-macos.tar.gz`（Apple 芯片和 Intel 芯片通用）
+2. 解压，把 `one-hud` 放到 `~/.local/bin/`，然后运行 `~/.local/bin/one-hud setup`
+3. 程序还没有经过苹果认证，用浏览器下载的第一次运行会被系统拦截，提示无法验证是否包含恶意软件。放行办法二选一：
+   - 在「系统设置 → 隐私与安全性」里点「仍要打开」
+   - 在终端运行 `xattr -d com.apple.quarantine ~/.local/bin/one-hud`
+
+用上面那条一行命令安装不会遇到拦截：curl 下载的文件不带浏览器加的「来自网络」标记。
+
+### 从源码安装
+
+需要先装 [Rust](https://rustup.rs)：
 
 ```sh
 git clone https://github.com/wangwren/one-hud.git
 cd one-hud
 cargo install --path .   # 程序装到 ~/.cargo/bin/one-hud
-one-hud setup            # 给本机的 Claude Code、Antigravity CLI 配上状态栏
+one-hud setup
 ```
-
-- `setup` 第一次运行时让你选显示语言，之后可以在 `~/.config/one-hud/config.toml` 里改（`zh` 中文 / `en` 英文）
-- `setup` 会列出本机装了的工具，直接回车全部配置，也可以输入编号只配其中几个；已经配了别的状态栏的工具会标明「替换」。改任何配置前，原文件都先备份到 `~/.config/one-hud/backups/`
-- 卸载：`one-hud uninstall`，同样可以只选其中几个工具，把它们的状态栏还原成安装前的样子，其余设置不动。所有工具都还原后，会问是否一并删除程序和 `~/.config/one-hud/`，直接回车就删
-- 状态栏只在工具有动静时刷新（新消息、状态变化等），不操作时，用时、当前时间、额度倒计时会停在上次刷新时的值
 
 ## 架构
 

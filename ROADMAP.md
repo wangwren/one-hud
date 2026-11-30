@@ -92,9 +92,11 @@
 - 2026-11-30 发版第 ① 步：CLAUDE.md 登记 `install.sh`、`CHANGELOG.md`、`scripts/release.sh`、`dist/`；architecture.md 第八节写入「不做认证」的取舍和发版流程；新增 `CHANGELOG.md`（v0.1.0）
 - 2026-11-30 安装命令第 ④ 步第二轮实测（作者电脑）：编号挑选版本，作者 setup 回车全选、uninstall 回车全选，两个工具的配置都和安装前逐字节一致。作者指出删除提问直接回车没删，期望回车 = 删除；已改为 `[Y/n]`：只在所有工具都已还原时才问，`--yes` 按默认答案彻底卸载，被脚本调用又没加 `--yes` 时不删。**安装命令四步全部完成**
 
+- 2026-11-30 发版第 ② 步：`install.sh`（下载最新版、用 `.sha256` 核对、装到 `~/.local/bin/one-hud`、能拿到终端时用 `< /dev/tty` 运行 setup、PATH 不含 `~/.local/bin` 时只打印要加的那一行）；README「安装」改为一行命令，补「手动下载」（含被系统拦截时的放行办法）和「从源码安装」
+
 ## 进行中
 
-- 发版第 ② 步：`install.sh`
+- 发版第 ③ 步：装 Intel 芯片的编译目标，写 `scripts/release.sh`
 
 ## 下一个会话从这里开始
 
@@ -130,6 +132,7 @@
 
 ## 最近验证
 
+- 2026-11-30 `install.sh`：`sh -n` 语法检查通过；用本地编译的程序打成 `one-hud-macos.tar.gz` 加 `.sha256`，以 `ONE_HUD_DOWNLOAD_BASE=file://…` 在假用户主目录里走了六种情况：没有终端时安装并按默认配置（不提问）；假终端里模拟 `cat install.sh | sh`，照样提问，选 1 中文、只配 2 → Claude 没动；重跑即更新，已配置的显示「不动」；校验值不对 → 停止、不安装、退出码 1；下载地址不存在 → 报错、退出码 1；临时目录都已清理
 - 2026-11-30 删除提问改为回车 = 删除：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 92 个测试全过。用程序副本（放在假用户主目录的 `~/.local/bin/one-hud`，免得删掉编译出来的程序本身）走了三种情况：假终端里 setup、uninstall、删除提问都回车 → Claude 配置逐字节还原，程序和 `~/.config/one-hud` 都已删除；`uninstall --yes` → 彻底卸载；不在终端里又没加 `--yes` → 程序保留，只打印删除命令。`tests/install.rs` 开头注明不要在测试里运行 `uninstall --yes`
 - 2026-11-30 编号挑选：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 92 个测试全过（新增：挑选回答解析、提问文字、「还有工具读不出来但写着 one-hud 时不提删除程序」）。用假终端逐句回答走了五种情况：setup 只选 2 → Claude 没动；再 setup 回车 → Claude 被替换，已配置的 Antigravity 不编号；uninstall 先输错再选 1 → 重问一次，Claude 逐字节还原，提示 Antigravity 还在用、不问删除程序；再 uninstall 回车 → Antigravity 逐字节还原，删除提问回车不删；setup 输 0 → 两边都没动
 - 2026-11-30 去掉 `--replace` 后：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 89 个测试全过。在终端里逐个提问的流程自动测试覆盖不到（测试里标准输入不是终端），用 Python 开假终端、看到提问再逐句回答走了一遍：选语言 1 后全程中文；替换问题回车 → 替换，随后 uninstall 两次回车 → Claude 配置和安装前逐字节一致、程序没被删；替换问题答 n → Claude 配置没动。注意：用 macOS 的 `script` 命令一次把全部回答塞进去会错位一格，不能用它测
