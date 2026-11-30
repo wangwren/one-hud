@@ -93,7 +93,7 @@
 
 - 程序安装位置与分发方式：待定
 - 文档语言（README 中文 / 英文 / 双语）
-- 再采几份真实样本（脱敏后入库）：Claude 用 API key、接 DeepSeek 两种情况（接 DeepSeek 时的模型名、上下文窗口大小、费用怎么报，官方文档都没写）；Antigravity 用第三方模型时的样本，验证「按模型名选额度组」
+- 暂不做（2026-11-30，作者没有这些环境）：采 Claude 用 API key、Claude 接 DeepSeek、Antigravity 用第三方模型的真实样本。这几种情况目前只按官方文档和推断处理：API key 用户没有额度块；接 DeepSeek 时模型名、上下文窗口大小、费用怎么报不确定；Antigravity「按模型名选额度组」没在第三方模型上验证过。有用户反馈或作者有了环境再补
 - 确认 Antigravity 订阅用户会不会出现 `cost` 字段（2026-11-30 的 Pro 样本里没有）
 - 确认 Antigravity `terminal_width` 要不要像 Claude 一样留几列余量（文档未写明）
 - 核对 Codex 是否支持 `[tui] status_line_provider`（ccusage 文档提到，与「Codex 不能接管」冲突），看 Codex 官方文档
