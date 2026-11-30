@@ -58,10 +58,12 @@ build() {
     target/aarch64-apple-darwin/release/one-hud \
     target/x86_64-apple-darwin/release/one-hud
   archs=$(lipo -archs "$DIST/one-hud")
-  case " $archs " in
-    *" x86_64 "*" arm64 "* | *" arm64 "*" x86_64 "*) ;;
-    *) die "合成后的程序缺少芯片版本：$archs" ;;
-  esac
+  for arch in arm64 x86_64; do
+    case " $archs " in
+      *" $arch "*) ;;
+      *) die "合成后的程序缺少 $arch 版本，现有：$archs" ;;
+    esac
+  done
   # 临时签名，不需要开发者账号；Apple 芯片要求程序至少带这个签名才能运行。
   # 以后加苹果认证：在这里换成 Developer ID 证书签名（--options runtime --timestamp），
   # 再打成 zip 用 xcrun notarytool submit --wait 提交，要点见 architecture.md 第八节。
