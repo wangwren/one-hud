@@ -6,6 +6,7 @@ pub mod cli;
 pub mod config;
 pub mod git;
 pub mod hosts;
+pub mod install;
 pub mod render;
 pub mod sanitize;
 pub mod snapshot;

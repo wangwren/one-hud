@@ -4,10 +4,12 @@
 //! 并用同日采集的真实样本核对过（docs/research/host-interfaces.md 第六节）。
 //! 换算规则见 docs/design/architecture.md 第十节「字段换算」「Antigravity 额度分组」。
 
+use std::path::{Path, PathBuf};
+
 use jiff::Timestamp;
 use serde_json::Value;
 
-use super::{Host, HostInput, field, locate, number, text};
+use super::{EnvLookup, Host, HostInput, field, locate, number, text};
 use crate::sanitize::sanitize;
 use crate::snapshot::{Quota, QuotaWindow, Snapshot};
 
@@ -20,6 +22,15 @@ pub struct Antigravity;
 impl Host for Antigravity {
     fn name(&self) -> &'static str {
         "antigravity"
+    }
+
+    fn display_name(&self) -> &'static str {
+        "Antigravity CLI"
+    }
+
+    /// `~/.gemini/antigravity-cli`。不能只看 `~/.gemini`，Gemini CLI 也用那个目录。
+    fn config_dir(&self, home: &Path, _env: EnvLookup) -> PathBuf {
+        home.join(".gemini").join("antigravity-cli")
     }
 
     fn to_snapshot(&self, input: &HostInput) -> Snapshot {

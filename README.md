@@ -2,7 +2,7 @@
 
 给 AI 编程命令行工具用的统一底部状态栏：一个程序、一份配置，同时接入 Claude Code 和 Antigravity CLI，在输入框下方显示模型、上下文用量、额度、费用和 git 分支。
 
-> 状态：开发中，还没有发布。状态栏已经能用，安装命令正在做。进度见 [ROADMAP.md](ROADMAP.md)。
+> 状态：开发中，还没有正式发布，目前只能从源码安装。进度见 [ROADMAP.md](ROADMAP.md)。
 
 ## 支持范围
 
@@ -13,6 +13,22 @@
 | Codex CLI | 暂不支持，接入方式还在核对 |
 
 第一版只支持 macOS。
+
+## 安装
+
+还没有正式发布，现在从源码安装，需要先装 [Rust](https://rustup.rs)：
+
+```sh
+git clone https://github.com/wangwren/one-hud.git
+cd one-hud
+cargo install --path .   # 程序装到 ~/.cargo/bin/one-hud
+one-hud setup            # 给本机的 Claude Code、Antigravity CLI 配上状态栏
+```
+
+- `setup` 第一次运行时让你选显示语言，之后可以在 `~/.config/one-hud/config.toml` 里改（`zh` 中文 / `en` 英文）
+- 已经配了别的状态栏的工具默认跳过；用 `one-hud setup --replace` 才替换。改任何配置前，原文件都先备份到 `~/.config/one-hud/backups/`
+- 卸载：`one-hud uninstall`，把各工具的状态栏还原成安装前的样子，其余设置不动
+- 状态栏只在工具有动静时刷新（新消息、状态变化等），不操作时，用时、当前时间、额度倒计时会停在上次刷新时的值
 
 ## 架构
 

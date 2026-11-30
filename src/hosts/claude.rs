@@ -3,9 +3,11 @@
 //! 字段依据 <https://code.claude.com/docs/en/statusline>，2026-11-30 核对，
 //! 换算规则见 docs/design/architecture.md 第十节「字段换算」。
 
+use std::path::{Path, PathBuf};
+
 use serde_json::Value;
 
-use super::{Host, HostInput, field, locate, number, text};
+use super::{EnvLookup, Host, HostInput, field, locate, number, text};
 use crate::snapshot::{Quota, QuotaWindow, Snapshot};
 
 /// 官方要求每行比终端窄至少 4 列，否则会被截断成 `…`。
@@ -16,6 +18,18 @@ pub struct Claude;
 impl Host for Claude {
     fn name(&self) -> &'static str {
         "claude"
+    }
+
+    fn display_name(&self) -> &'static str {
+        "Claude Code"
+    }
+
+    /// 设了 `CLAUDE_CONFIG_DIR` 就用它，否则 `~/.claude`。
+    fn config_dir(&self, home: &Path, env: EnvLookup) -> PathBuf {
+        env("CLAUDE_CONFIG_DIR")
+            .filter(|dir| !dir.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| home.join(".claude"))
     }
 
     fn to_snapshot(&self, input: &HostInput) -> Snapshot {

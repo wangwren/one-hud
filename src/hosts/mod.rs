@@ -25,10 +25,17 @@ pub struct HostInput<'a> {
     pub now: i64,
 }
 
+/// 读环境变量的函数。hosts 不直接读环境变量，由调用方传进来，测试时可以传假的。
+pub type EnvLookup<'a> = &'a dyn Fn(&str) -> Option<String>;
+
 pub trait Host: Sync {
     /// 命令参数 `--host=` 后面写的名字
     fn name(&self) -> &'static str;
+    /// 给人看的名字，如 `Claude Code`
+    fn display_name(&self) -> &'static str;
     fn to_snapshot(&self, input: &HostInput) -> Snapshot;
+    /// 这个工具的配置目录：目录存在才算装了这个工具，状态栏配置在目录下的 `settings.json`。
+    fn config_dir(&self, home: &Path, env: EnvLookup) -> PathBuf;
 }
 
 /// 登记列表：支持的全部工具。
@@ -85,6 +92,22 @@ mod tests {
         assert_eq!(find("claude").map(|h| h.name()), Some("claude"));
         assert_eq!(find("antigravity").map(|h| h.name()), Some("antigravity"));
         assert!(find("codex").is_none());
+    }
+
+    #[test]
+    fn config_dirs() {
+        let home = Path::new("/h");
+        let dir = |name: &str, env: EnvLookup| find(name).map(|h| h.config_dir(home, env));
+        let unset = |_: &str| None;
+        let custom = |key: &str| (key == "CLAUDE_CONFIG_DIR").then(|| "/custom".to_string());
+        let empty = |_: &str| Some(String::new());
+        assert_eq!(dir("claude", &unset), Some(PathBuf::from("/h/.claude")));
+        assert_eq!(dir("claude", &custom), Some(PathBuf::from("/custom")));
+        assert_eq!(dir("claude", &empty), Some(PathBuf::from("/h/.claude")));
+        assert_eq!(
+            dir("antigravity", &custom),
+            Some(PathBuf::from("/h/.gemini/antigravity-cli"))
+        );
     }
 
     #[test]

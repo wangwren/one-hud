@@ -128,7 +128,9 @@ one-hud/
 │   │       ├── now.rs      当前时间
 │   │       └── repo.rs     项目名与分支
 │   └── install/            setup、uninstall 两个命令
-│       ├── mod.rs          流程：扫描 → 列清单 → 确认 → 备份 → 写入；卸载时还原
+│       ├── mod.rs          两个命令共用的部分：读环境变量、标准输入、当前时间，找工具，问答，备份后写入
+│       ├── setup.rs        setup 流程：选语言 → 扫描 → 列清单 → 确认 → 写入
+│       ├── uninstall.rs    uninstall 流程：找出安装前的状态栏 → 列清单 → 确认 → 还原 → 问是否删除程序
 │       ├── backup.rs       备份，按工具列出备份，找出安装前的状态栏
 │       ├── settings.rs     改工具的 settings.json：只动 statusLine 一项，其余内容、键顺序、缩进、权限不变
 │       └── ui.rs           问答（Y/n、选语言）和中英文提示文字

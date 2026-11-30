@@ -80,9 +80,12 @@
 - 2026-11-30 调研同类项目怎么安装、更新、卸载（claude-hud、token-tracker、CCometixLine、starship、uv），结论见 [reference-projects.md](docs/research/reference-projects.md#安装更新卸载的做法对比)
 - 2026-11-30 安装命令第 ① 步：architecture.md 第六、七、八节写入分发方式和 `setup` / `uninstall` 细则；模块规则调整为「读环境变量、标准输入、当前时间」也允许在 `install/mod.rs`，「运行外部命令」改为检查 `process::Command`、`Command::new`；README 状态改为「开发中，还没有发布」（「从源码安装」一节等第 ③ 步命令做好再写，免得写出还不能用的命令）
 
+- 2026-11-30 安装命令第 ②、③ 步（合并成一次提交：第 ② 步的函数要到第 ③ 步才被调用，单独提交编译器会报「没用到」）：`hosts/` 加安装信息（`display_name`、`config_dir`）；`install/settings.rs` 只改 `statusLine` 一项，保持键顺序、缩进、末尾换行、权限，先写临时文件再替换，`settings.json` 是链接时改它指向的文件；`install/backup.rs` 备份（目录 0700、文件 0600）并从备份找安装前的状态栏；`install/setup.rs`、`uninstall.rs`、`ui.rs`（中英文提示）、`mod.rs`（共用部分）；`cli.rs` 加 `setup`、`uninstall` 子命令，`main.rs` 改为返回退出码。`install/mod.rs` 一度写到 370 行，按约定拆成 `setup.rs`、`uninstall.rs`，已同步 architecture.md 第六节。README 补「安装」一节
+- 实现中补的一条规则：setup 新建配置文件时也存一份空配置 `{}` 当备份，卸载时才能如实提示「安装前没有状态栏」，而不是「没找到备份」
+
 ## 进行中
 
-- 安装命令第 ② 步：`hosts/` 安装信息，`install/settings.rs`、`install/backup.rs`
+- 安装命令第 ④ 步：在作者电脑上实测。要改作者的 Claude 配置，先问作者；问答需要真实终端，让作者在自己的终端里运行
 
 ## 下一个会话从这里开始
 
@@ -117,6 +120,7 @@
 
 ## 最近验证
 
+- 2026-11-30 安装命令第 ②、③ 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 88 个测试全过。`tests/install.rs` 11 项直接运行程序：已有别的状态栏时默认跳过且文件逐字节不变；`--replace` 后只换了 `statusLine`，4 空格缩进、键顺序、权限 0644 不变，备份 0600、备份目录 0700；随后 `uninstall` 文件和 setup 前逐字节一致；安装后用户改的设置卸载时保留；新建、带注释、重复运行、程序换位置（保留 `padding`）、链接、`CLAUDE_CONFIG_DIR`、`config.toml` 生成与保留、没有工具、没有 `HOME` 都覆盖。用假的用户主目录手动运行看过中文提示的排版
 - 2026-11-30 真实样本：两个工具的状态栏命令带参数、前面接管道都能正常运行，作者截图里两边都正常显示两行。修改 Antigravity 额度分组和模型名后，`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 63 个测试全过；新增两份真实样本的输出比对，原有 16 份期望输出没有变化。用最新采到的 Antigravity 输入重跑，第二行变成 `Context … 2% │ 5h … 0% resets 07:00 (4h 38m) │ Weekly … 6% resets Wed 23:18`
 - 2026-11-30 第 ④ 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 60 个测试全过。`tests/git.rs` 在临时目录建真实仓库，测干净、有改动、只有新文件、没在分支上、还没有提交、不是仓库；另有两项安全测试：先用普通 git 命令确认仓库配置里的 filter 驱动和 fsmonitor 确实会执行命令，再确认 one-hud 查的时候不执行；查完 `.git/index` 的内容和修改时间都没变。耗时（发布版，含 git，每次运行）：one-hud 仓库约 25 毫秒，Homebrew 仓库（3428 个文件）约 35 毫秒，临时造的 5 万个文件的仓库约 167 毫秒
 - 2026-11-30 第 ③ 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 45 个测试全过。16 份期望输出逐份对照 display.md 检查过，60 列宽的降级结果和 display.md 情况 6 的样例一致。直接运行程序：5 组参数 × 8 种坏输入（空、非 JSON、数组、null、类型不对、二进制、官方样例等），退出码全为 0、输出都不为空。发布版程序 1.2 MB，不进 git 仓库时连续运行 100 次共 0.31 秒
