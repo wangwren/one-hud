@@ -99,6 +99,8 @@
 
 - 2026-11-30 发版第 ④ 步：经作者同意运行 `scripts/release.sh publish`，推送 `main`（18 个提交）和 tag `v0.1.0`，**发布 GitHub Release v0.1.0**：<https://github.com/wangwren/one-hud/releases/tag/v0.1.0>
 
+- 2026-11-30 作者实测安装命令一直没反应：`raw.githubusercontent.com` 国内不走代理连不上（作者终端没开全局代理，只有 `claude()`、`agy()` 函数带代理）。改为 `install.sh` 随 Release 上传、安装命令走 `github.com` 的 Releases 地址；安装脚本下载加 10 秒连接超时和代理提示
+
 ## 进行中
 
 - 发版第 ⑤ 步：作者在自己的终端里从零模拟真实用户安装（本机的 one-hud 已清理干净）

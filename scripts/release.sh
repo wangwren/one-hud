@@ -3,6 +3,7 @@
 #
 #   scripts/release.sh build     检查 → 测试 → 编译两种芯片 → 合成一个程序 → 临时签名 → 打包到 dist/
 #   scripts/release.sh publish   列出要做的事，确认后：推送 main → 打 tag 并推送 → 建 GitHub Release 并上传
+#                                （压缩包、校验文件、install.sh；用户从 Releases 地址下载 install.sh）
 #
 # 流程说明见 docs/design/architecture.md 第八节。版本号取自 Cargo.toml，Release 说明取自 CHANGELOG.md。
 # 用 macOS 自带的 bash 3.2 也能运行。变量后面紧跟中文时要写成 ${变量}，否则 bash 3.2 会把中文当成变量名的一部分。
@@ -88,7 +89,7 @@ publish() {
   echo "将要："
   echo "  1. git push origin main"
   echo "  2. 打 tag v$v 并推送"
-  echo "  3. 建 GitHub Release v${v}，上传 ${ASSET}、${ASSET}.sha256"
+  echo "  3. 建 GitHub Release v${v}，上传 ${ASSET}、${ASSET}.sha256、install.sh"
   echo "Release 说明（取自 CHANGELOG.md）："
   notes "$v"
   printf '确认公开发布？输入 yes 继续：'
@@ -98,7 +99,7 @@ publish() {
   git tag -a "v$v" -m "v$v"
   git push origin "v$v"
   notes "$v" >"$DIST/notes.md"
-  gh release create "v$v" "$DIST/$ASSET" "$DIST/$ASSET.sha256" \
+  gh release create "v$v" "$DIST/$ASSET" "$DIST/$ASSET.sha256" install.sh \
     --title "v$v" --notes-file "$DIST/notes.md"
 }
 

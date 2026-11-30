@@ -2,7 +2,7 @@
 # one-hud 安装脚本：下载最新版放到 ~/.local/bin/one-hud，然后运行 one-hud setup。
 # 重跑就是更新：新版覆盖同一个位置，各工具的配置不用动。
 #
-#   curl -fsSL https://raw.githubusercontent.com/wangwren/one-hud/main/install.sh | sh
+#   curl -fsSL https://github.com/wangwren/one-hud/releases/latest/download/install.sh | sh
 #
 # 可选环境变量：
 #   ONE_HUD_VERSION=v0.1.0       安装指定版本（默认最新版）
@@ -22,6 +22,12 @@ say() {
 fail() {
   printf 'one-hud: %s\n' "$1" >&2
   exit 1
+}
+
+# 下载 $1 存到 $2。10 秒连不上就放弃，最多重试 2 次，不会一直卡着
+fetch() {
+  curl -fsSL --connect-timeout 10 --retry 2 "$1" -o "$2" ||
+    fail "下载失败，可能连不上 GitHub。如果你在用代理，先在这个终端里设置 https_proxy 再重试 / Download failed, GitHub may be unreachable. If you use a proxy, set https_proxy in this terminal and retry"
 }
 
 # 整个脚本放在一个函数里，最后一行才调用：用 curl | sh 运行时，下载中断也不会只执行半截
@@ -44,9 +50,8 @@ main() {
   trap 'exit 1' INT TERM
 
   say "下载 / Downloading: $base/$ASSET"
-  curl -fsSL "$base/$ASSET" -o "$tmp/$ASSET" || fail "下载失败 / Download failed"
-  curl -fsSL "$base/$ASSET.sha256" -o "$tmp/$ASSET.sha256" ||
-    fail "校验文件下载失败 / Failed to download the checksum"
+  fetch "$base/$ASSET" "$tmp/$ASSET"
+  fetch "$base/$ASSET.sha256" "$tmp/$ASSET.sha256"
   (cd "$tmp" && shasum -a 256 -c "$ASSET.sha256" >/dev/null 2>&1) ||
     fail "校验不通过，已停止安装 / Checksum mismatch, installation stopped"
 

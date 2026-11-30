@@ -19,7 +19,7 @@
 在终端里运行：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/wangwren/one-hud/main/install.sh | sh
+curl -fsSL https://github.com/wangwren/one-hud/releases/latest/download/install.sh | sh
 ```
 
 它会下载最新版放到 `~/.local/bin/one-hud`，然后运行 `one-hud setup`：
@@ -29,6 +29,8 @@ curl -fsSL https://raw.githubusercontent.com/wangwren/one-hud/main/install.sh | 
 - 新开会话或发一条消息后，状态栏就会出现
 
 安装脚本不会改你的 shell 配置文件。`~/.local/bin` 不在 PATH 里时，它会告诉你要往 `~/.zshrc` 里加哪一行，加了才能在终端里直接输入 `one-hud`；不加也不影响状态栏。
+
+命令一直没有反应、或者提示下载失败，多半是连不上 GitHub。如果你用代理，先在这个终端里设置再运行，例如 `export https_proxy=http://127.0.0.1:7890`（端口换成你自己代理的）。
 
 **更新**：再运行一遍上面那条命令。新版覆盖同一个位置，各工具的配置不用动。
 
