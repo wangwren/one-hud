@@ -3,4 +3,7 @@
 //! 模块划分和依赖规则见 docs/design/architecture.md 第六、七节。
 
 pub mod cli;
+pub mod hosts;
+pub mod sanitize;
+pub mod snapshot;
 pub mod statusline;

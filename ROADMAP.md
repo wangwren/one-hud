@@ -63,9 +63,11 @@
 - 2026-11-30 动手前重新核对两个工具的官方状态栏文档，字段换算写进 [architecture.md 第十节](docs/design/architecture.md#十细项决定)：Claude 官方样例的模型名是 `"Opus"`；Antigravity 额度的 `reset_time` 是 ISO 时间字符串，分组名只出现 `gemini-weekly`；Claude 每行要比 `COLUMNS` 窄至少 4 列
 - 2026-11-30 实现第 ① 步：Cargo 项目（`Cargo.toml` 禁用 `unwrap`、`expect`）；`main.rs` 接住崩溃后输出保底的 `one-hud`；`cli.rs` 手写参数解析；`tests/module_rules.rs` 按 architecture.md 第七节检查模块依赖和「读输入、运行命令、写文件」的位置
 
+- 2026-11-30 实现第 ② 步：`snapshot.rs`（统一快照）；`sanitize.rs`（控制字符换成 `?`，字符范围已对照 claude-hud `sanitize.ts` 提交 `936d537`）；`hosts/`（接口、登记列表、Claude 和 Antigravity 的转换）。样本 `tests/fixtures/claude/doc-example.json` 是官方文档的完整样例原文，`tests/fixtures/antigravity/doc-example.json` 按官方字段表和样例值手写。新增依赖 serde_json、jiff（Antigravity 的重置时刻是时间字符串，要解析）
+
 ## 进行中
 
-- 第 ② 步：`snapshot.rs`、`sanitize.rs`、`hosts/`
+- 第 ③ 步：`render/`、`config.rs`，`statusline.rs` 串起流程
 
 ## 下一个会话从这里开始
 
@@ -103,6 +105,7 @@
 
 ## 最近验证
 
+- 2026-11-30 第 ② 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 24 个测试全过。覆盖：两份官方样例的完整转换结果；空输入、字段为 null、类型不对时只少对应一项；名字里的控制字符被替换；Antigravity 停用的、只有剩余数量的额度分组被跳过
 - 2026-11-30 第 ① 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 8 个测试全过；`echo '{}' | one-hud --host=claude` 输出 `one-hud`、退出码 0；`--version`、`--help` 正常。改文档后重新生成 HTML 阅读版 7 份，Markdown 相对链接检查无失效
 - 2026-11-29 文档阶段，没有代码可验证。接口字段来自官方文档页面（链接见 host-interfaces.md），还没有用真实输入数据核对过
 - 2026-11-29 HTML 阅读版：用 macOS 自带 bash 3.2 运行 build.sh 成功，生成 4 份文档；站内链接和锚点检查 0 个失效；用无界面 Chrome 截图确认浅色、深色渲染正常

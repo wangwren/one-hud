@@ -1,0 +1,57 @@
+{
+  "cwd": "/Users/example/project",
+  "session_id": "00000000-0000-0000-0000-000000000000",
+  "conversation_id": "00000000-0000-0000-0000-000000000000",
+  "transcript_path": "/Users/example/.gemini/antigravity-cli/conversations/example.jsonl",
+  "conversation_title": "Example conversation",
+  "model": {
+    "id": "gemini-pro",
+    "display_name": "Gemini Pro",
+    "effort": "medium"
+  },
+  "workspace": {
+    "current_dir": "/Users/example/project",
+    "project_dir": "/Users/example/project"
+  },
+  "version": "1.0.0",
+  "context_window": {
+    "context_window_size": 1048576,
+    "used_percentage": 14.24,
+    "remaining_percentage": 85.76,
+    "total_input_tokens": 149000,
+    "total_output_tokens": 3200,
+    "current_usage": {
+      "input_tokens": 12000,
+      "output_tokens": 800,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 137000
+    }
+  },
+  "exceeds_200k_tokens": false,
+  "product": "antigravity",
+  "quota": {
+    "gemini-weekly": {
+      "remaining_fraction": 0.9378,
+      "reset_time": "2026-07-06T07:50:32Z",
+      "reset_in_seconds": 560580
+    }
+  },
+  "agent_state": "idle",
+  "vcs": {
+    "type": "git"
+  },
+  "cycle_mode": "plan",
+  "sandbox": {
+    "enabled": false
+  },
+  "artifact_count": 0,
+  "plan_tier": "Pro",
+  "email": "user@example.com",
+  "task_count": 0,
+  "terminal_width": 111,
+  "cost": {
+    "total_usd": 0.4213,
+    "subagent_usd": 0,
+    "estimated": false
+  }
+}
