@@ -15,8 +15,8 @@
 | 1 | 费用 | `费用 ~$1.24` | `Cost ~$1.24` | 官方 JSON | 有 | 有 |
 | 1 | 当前时间 | `现在 14:32` | `Now 14:32` | 本机时间 | 有 | 有 |
 | 2 | 上下文 | `上下文 ■■■■■□□□□□ 45%` | `Context …` | 官方 JSON | 有 | 有 |
-| 2 | 5 小时额度 | `5小时 ■■■□□□□□□□ 25% 19:00 重置 (2h 15m)` | `5h … resets 19:00 (2h 15m)` | 官方 JSON | 订阅用户有 | 有 |
-| 2 | 7 天 / 每周额度 | `7天 ■■■■■■□□□□ 61% 周一 08:00 重置` | `7d …`、`Weekly …` | 官方 JSON | 订阅用户有 | 有 |
+| 2 | 5 小时额度 | `5小时 ■■■□□□□□□□ 25% 19:00 重置 (2h 15m)` | `5h … resets 19:00 (2h 15m)` | 官方 JSON | 订阅用户有 | 待确认：文档没列 5 小时分组的名字 |
+| 2 | 7 天 / 每周额度 | `7天 ■■■■■■□□□□ 61% 周一 08:00 重置` | `7d …`、`Weekly …` | 官方 JSON | 订阅用户有 | 有（分组 `gemini-weekly`） |
 
 费用是工具按标价估算的整个会话费用（含输入、输出、缓存），不是实际扣费，所以带 `~`。
 
@@ -30,7 +30,7 @@
 <pre class="term"><span class="term-label">2. 快满了：上下文 92%，5 小时额度用完（倒计时调亮），7 天 78%；改动上千行</span><span class="term-lang">中文</span><span class="o-amber">Opus 5.5</span> <span class="o-dim">high</span> <span class="o-dim">│</span> <span class="o-strong">one-hud</span> <span class="o-slate">main*</span> <span class="o-add">+1.2k</span> <span class="o-del">-340</span> <span class="o-dim">│</span> <span class="o-dim">◔ 3h 05m</span> <span class="o-dim">│</span> <span class="o-dim">费用 ~$16.80</span> <span class="o-dim">│</span> <span class="o-dim">现在 17:46</span>
 <span class="o-dim">上下文</span> <span class="o-crit">■■■■■■■■■</span><span class="o-dim">□</span> <span class="o-crit">92%</span> <span class="o-dim">│</span> <span class="o-dim">5小时</span> <span class="o-crit">■■■■■■■■■■</span><span class="o-dim"></span> <span class="o-crit">已用完</span> <span class="o-dim">19:00 重置</span> (42m) <span class="o-dim">│</span> <span class="o-dim">7天</span> <span class="o-warn">■■■■■■■■</span><span class="o-dim">□□</span> <span class="o-warn">78%</span> <span class="o-dim">周一 08:00 重置</span>
 <span class="term-lang">English</span><span class="o-amber">Opus 5.5</span> <span class="o-dim">high</span> <span class="o-dim">│</span> <span class="o-strong">one-hud</span> <span class="o-slate">main*</span> <span class="o-add">+1.2k</span> <span class="o-del">-340</span> <span class="o-dim">│</span> <span class="o-dim">◔ 3h 05m</span> <span class="o-dim">│</span> <span class="o-dim">Cost ~$16.80</span> <span class="o-dim">│</span> <span class="o-dim">Now 17:46</span>
-<span class="o-dim">Context</span> <span class="o-crit">■■■■■■■■■</span><span class="o-dim">□</span> <span class="o-crit">92%</span> <span class="o-dim">│</span> <span class="o-dim">5h</span> <span class="o-crit">■■■■■■■■■■</span><span class="o-dim"></span> <span class="o-crit">已用完</span> <span class="o-dim">resets 19:00</span> (42m) <span class="o-dim">│</span> <span class="o-dim">7d</span> <span class="o-warn">■■■■■■■■</span><span class="o-dim">□□</span> <span class="o-warn">78%</span> <span class="o-dim">resets Mon 08:00</span></pre>
+<span class="o-dim">Context</span> <span class="o-crit">■■■■■■■■■</span><span class="o-dim">□</span> <span class="o-crit">92%</span> <span class="o-dim">│</span> <span class="o-dim">5h</span> <span class="o-crit">■■■■■■■■■■</span><span class="o-dim"></span> <span class="o-crit">used up</span> <span class="o-dim">resets 19:00</span> (42m) <span class="o-dim">│</span> <span class="o-dim">7d</span> <span class="o-warn">■■■■■■■■</span><span class="o-dim">□□</span> <span class="o-warn">78%</span> <span class="o-dim">resets Mon 08:00</span></pre>
 
 <pre class="term"><span class="term-label">3. Claude 用 API key 或接 DeepSeek：没有额度数据，第二行只剩上下文</span><span class="term-lang">中文</span><span class="o-amber">Opus 5.5</span> <span class="o-dim">high</span> <span class="o-dim">│</span> <span class="o-strong">one-hud</span> <span class="o-slate">main*</span> <span class="o-add">+12</span> <span class="o-del">-3</span> <span class="o-dim">│</span> <span class="o-dim">◔ 1h 33m</span> <span class="o-dim">│</span> <span class="o-dim">费用 ~$1.24</span> <span class="o-dim">│</span> <span class="o-dim">现在 14:32</span>
 <span class="o-dim">上下文</span> <span class="o-ok">■■■■</span><span class="o-dim">□□□□□□</span> <span class="o-ok">45%</span>
@@ -56,13 +56,15 @@
 
 - **没数据的块不显示**：比如 API 用户没有额度、Antigravity 没有用时、会话刚开始没有上下文。增删行为 0 的一边不显示，费用为 0 不显示
 - **进度条**：`■□` 共 10 格，表示已用比例；用到 70% 变橙、90% 变红，百分比数字同色
+- **百分比**：四舍五入取整；没到 100 时最多显示 `99%`，免得没用完却显示 100；额度到 100 显示「已用完 / used up」
+- **Antigravity 额度分组**：`gemini-weekly` 显示为「每周 / Weekly」。其他分组名官方文档没列，照原名显示、不加倒计时，采到真实样本后再补对应关系
 - **重置时间**：今天之内只显示时间，不是今天加星期几，已经过去的不显示。时区先看终端的 `TZ` 环境变量，没设再用系统设置；读取失败时显示 UTC 时间并标明 `UTC`
 - **5 小时额度倒计时**：括号里只放时长，如 `(2h 15m)`；不到 1 小时显示 `(45m)`，不到 1 分钟按 1 分钟算。平时调暗，额度用完时调亮。7 天和每周额度不显示倒计时。Claude、Antigravity 都显示
 - **刷新**：不设定时刷新，两个工具都只在有交互时刷新（新消息、状态变化等）。所以用时、当前时间、倒计时显示的是上次刷新时的值，不操作时会停住，README 要写明。Claude 官方说明额度到了重置时刻会主动刷新一次
-- **大数字**：1000 以下原样；1000 到 9999 保留一位小数加 `k`；1 万到 99 万取整加 `k`；100 万以上一位小数加 `M`；每个数最多 4 个字符。增删行、token 数都用这套规则，见下方样例
+- **大数字**：1000 以下原样；1000 到 9999 保留一位小数加 `k`；1 万到 99 万取整加 `k`；100 万以上一位小数加 `M`；末尾的 `.0` 去掉（2000 写 `2k`，1200 写 `1.2k`）；四舍五入后进位到下一档的按下一档写（9960 写 `10k`，999600 写 `1M`）；每个数最多 4 个字符。增删行、token 数都用这套规则，见下方样例
 - **英文**：标签写完整的词，不用 `ctx`、`wk` 这种要靠猜的缩写；保留全世界通用的 `h`、`m`、`k`、`M`、星期 `Mon`、`$`，额度窗口写 `5h`、`7d`。每一块开头的标签首字母大写（`Context`、`Cost`、`Now`、`Weekly`），块中间的小词小写（`resets`）
 - **语言**：中文、英文两套。安装时让用户选一次，默认按系统语言（`LANG` 环境变量）猜，之后可在配置里改
-- **终端变窄时**按顺序降级：① 去掉 7 天 / 每周额度的重置时刻；② 去掉 5 小时额度的固定时刻，保留倒计时；③ 进度条换成纯数字；④ 丢块，当前时间、增删行、用时先丢，费用其次（API 用户最关心它），模型和上下文最后丢；⑤ 还放不下才折行
+- **终端变窄时**按顺序降级，两行各自处理，哪一行放不下才动哪一行：① 去掉 7 天 / 每周额度的重置时刻；② 去掉 5 小时额度的固定时刻，保留倒计时；③ 进度条换成纯数字；④ 按这个顺序丢块：当前时间 → 增删行 → 用时 → 费用（API 用户最关心它，所以靠后）→ 7 天 / 每周额度 → 5 小时额度 → 项目与分支；模型和上下文不丢；⑤ 只剩模型、上下文还放不下，才按块折行。终端宽度未知时不降级
 - **宽度**：平时第一行约 77 列，第二行约 107 列，终端 120 列以上能完整显示
 
 <pre class="term"><span class="term-label">增删行在不同规模下（数字不分中英文）</span><span class="o-strong">one-hud</span> <span class="o-slate">main*</span> <span class="o-add">+12</span> <span class="o-del">-3</span>          <span class="o-dim">小改动：原样显示</span>

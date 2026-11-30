@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-**阶段 0：调研与规划，已收尾。** 范围、技术栈、架构、目录结构、显示设计都已定（[architecture.md](docs/design/architecture.md)、[display.md](docs/design/display.md)）。下一步是初始化 Cargo 项目，进入第一版实现。
+**阶段 1：第一版实现，状态栏部分。** 2026-11-30 作者确认实现方案，分五步：① 项目骨架和规则 ② 快照、文字清洗、两个工具的转换 ③ 渲染和配置 ④ git ⑤ 真实环境试用、采集样本。安装命令（`setup`、`uninstall`）不在这一轮，等「程序装在哪、怎么分发」定了再单独出方案。
 
 ## 已确定的决策
 
@@ -35,6 +35,9 @@
 - 2026-11-30 费用标签改为 `费用 ~$1.24` / `Cost ~$1.24`
 - 2026-11-30 第一版只有显示语言可选（安装时选一次），其余样式固定；颜色、字符、图标集中在 `render/theme.rs`，给以后多套样式留口子
 - 2026-11-30 范围：只做状态栏，不做用量统计报表和模型定价表；Codex 不做「回答后追加两行文字」的变通接入
+- 2026-11-30 第一版先做状态栏，安装命令另出方案；Antigravity 的转换提前到和 Claude 一起做，好同时对着两种输入设计快照
+- 2026-11-30 代码注释用中文；`--help` 提示文字用英文；每完成一步提交一次（不推送）
+- 2026-11-30 显示细则补充（display.md）：大数字去掉末尾 `.0`；百分比四舍五入、没到 100 最多显示 99%；变窄时丢块顺序补全；不认识的 Antigravity 额度分组照原名显示
 - 2026-11-29 许可证 MIT，版权人 wangwren（GitHub 用户名）
 - 2026-11-29 仓库内容：`docs/` 入库；`build/`（生成的 HTML）和 `scripts/docs-html/`（作者本地阅读工具）不入库
 
@@ -57,35 +60,32 @@
 - 2026-11-30 显示设计定稿：[display.md](docs/design/display.md) 重写为规格、配色与字符、参考对比、没采用的做法；新增真实终端预览脚本 `docs/design/display-preview.sh`
 - 2026-11-29 安装 Rust 工具链：rustup，minimal 加 rustfmt、clippy，rustc 1.100.1。rustup 在 `~/.zshenv`、`~/.profile`、`~/.bash_profile` 各加了一行加载 `~/.cargo/env`
 - 2026-11-29 调研不同登录方式下状态栏字段的差异（订阅、API key、云平台、接 DeepSeek、Antigravity 各种认证方式），结论见 [host-interfaces.md 第五节](docs/research/host-interfaces.md#五不同登录方式下的字段差异)
+- 2026-11-30 动手前重新核对两个工具的官方状态栏文档，字段换算写进 [architecture.md 第十节](docs/design/architecture.md#十细项决定)：Claude 官方样例的模型名是 `"Opus"`；Antigravity 额度的 `reset_time` 是 ISO 时间字符串，分组名只出现 `gemini-weekly`；Claude 每行要比 `COLUMNS` 窄至少 4 列
+- 2026-11-30 实现第 ① 步：Cargo 项目（`Cargo.toml` 禁用 `unwrap`、`expect`）；`main.rs` 接住崩溃后输出保底的 `one-hud`；`cli.rs` 手写参数解析；`tests/module_rules.rs` 按 architecture.md 第七节检查模块依赖和「读输入、运行命令、写文件」的位置
 
 ## 进行中
 
-- 无。作者会新开会话开始写代码，从下面「下一个会话从这里开始」接手
+- 第 ② 步：`snapshot.rs`、`sanitize.rs`、`hosts/`
 
 ## 下一个会话从这里开始
 
 1. **先读**：CLAUDE.md → 本文件 → [architecture.md](docs/design/architecture.md)（重点第五至十节）→ [display.md](docs/design/display.md)（第一、二节）。显示效果在终端里运行 `bash docs/design/display-preview.sh` 看，浏览器里的样例只做示意
-2. **第一步不写代码**：先进计划模式出第一版实现方案，作者确认后再动手
-3. **实现顺序（草案，计划时再定）**：
-   1. 初始化 Cargo 项目：`cargo init --name one-hud --vcs none`；`Cargo.toml` 写 `license = "MIT"`、edition 2024、clippy 规则禁用 `unwrap`、`expect`；依赖按 CLAUDE.md「已定依赖」
-   2. `snapshot.rs`、`sanitize.rs`、`hosts/claude.rs`：先接 Claude，用按官方文档手写的样本 JSON 测试
-   3. `render/`：按方案 B 实现，颜色和字符全部放 `theme.rs`；`tests/expected/` 做输出比对
-   4. `git.rs`：1 秒超时、三道防护（见 architecture.md 第十节）
-   5. `statusline.rs`、`main.rs`：任何错误至少输出一行，退出码固定 0
-   6. `hosts/antigravity.rs`
-   7. `config.rs`：第一版只有 `language` 一项
-   8. `install/`（`setup`、`uninstall`）：动手前先和作者定「程序装在哪、怎么分发」
-   9. 采集真实输入样本：要临时把工具的状态栏指向采集脚本，会改作者的工具配置，先问作者，采完立即还原
-4. **环境**：Rust 1.100.1 装在 `~/.cargo/bin`，新开的终端已在 PATH 里；本仓库的提交身份已设成 GitHub 隐私邮箱（见 CLAUDE.md「开源约定」），换电脑 clone 后要重设；HTML 阅读版脚本 `scripts/docs-html/` 只在作者本机，不入库
+2. **本轮方案的五步**（见「当前阶段」），每步做完跑通 `cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`，更新本文件，提交一次（不推送）
+   - ③ 渲染：输出比对测试放 `tests/statusline.rs`，期望输出放 `tests/expected/`，颜色控制码换成能读的标记；做完请作者在 Ghostty 里对照预览脚本看一遍
+   - ④ git：做法照 claude-hud `collector.mjs`（提交 `936d537`），实现时逐行对照源码
+   - ⑤ 采集真实样本：要临时把工具的状态栏改成 `tee <采样文件> | one-hud --host=...`，会改作者的工具配置，先问作者，采完立即还原
+3. **之后**：和作者定「程序装在哪、怎么分发」，再出 `install/`（`setup`、`uninstall`）的方案
+4. **环境**：Rust 1.100.1 装在 `~/.cargo/bin`，新开的终端已在 PATH 里（Claude Code 的命令行里要先 `source ~/.cargo/env`）；本仓库的提交身份已设成 GitHub 隐私邮箱（见 CLAUDE.md「开源约定」），换电脑 clone 后要重设；HTML 阅读版脚本 `scripts/docs-html/` 只在作者本机，不入库
 
 ## 待办
 
 - 程序安装位置与分发方式：待定
-- 初始化 Cargo 项目：`cargo init --name one-hud --vcs none`，`Cargo.toml` 写 `license = "MIT"`、edition 2024、clippy 规则；按 architecture.md 第六节建目录
 - 文档语言（README 中文 / 英文 / 双语）
 - 采集两边真实的状态栏输入数据作为测试样本（脱敏后入库）。Claude 要覆盖订阅、API key、接 DeepSeek 三种情况；接 DeepSeek 时的模型名、上下文窗口大小、费用怎么报，官方文档都没写
-- 确认 Antigravity `context_window.used_percentage` 的取值范围是 0–100 还是 0–1（文档未写明）
-- 确认 Antigravity `quota` 除 `gemini-weekly` 外还有哪些额度分组名（文档只举了这一个）
+- 确认 Antigravity `context_window.used_percentage` 的取值范围是 0–100 还是 0–1（文档未写明；官方样例 14.24 与剩余 85.76 相加为 100，暂按 0–100 处理）
+- 确认 Antigravity `quota` 除 `gemini-weekly` 外还有哪些额度分组名（文档只举了这一个），尤其 5 小时额度的分组名
+- 确认 Claude `model.display_name` 的真实值（官方样例是 `"Opus"`，显示设计样例写的是 `Opus 5.5`）
+- 确认 Antigravity `terminal_width` 要不要像 Claude 一样留几列余量（文档未写明）
 - 核对 Codex 是否支持 `[tui] status_line_provider`（ccusage 文档提到，与「Codex 不能接管」冲突），看 Codex 官方文档
 - 核对 Claude Code 的 `subagentStatusLine` 设置（CCometixLine README 提到，官方文档还没核对）
 - 确认 Antigravity 的 settings.json 是否允许写注释（允许的话，普通 JSON 库读写会丢注释）
@@ -103,6 +103,7 @@
 
 ## 最近验证
 
+- 2026-11-30 第 ① 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 8 个测试全过；`echo '{}' | one-hud --host=claude` 输出 `one-hud`、退出码 0；`--version`、`--help` 正常。改文档后重新生成 HTML 阅读版 7 份，Markdown 相对链接检查无失效
 - 2026-11-29 文档阶段，没有代码可验证。接口字段来自官方文档页面（链接见 host-interfaces.md），还没有用真实输入数据核对过
 - 2026-11-29 HTML 阅读版：用 macOS 自带 bash 3.2 运行 build.sh 成功，生成 4 份文档；站内链接和锚点检查 0 个失效；用无界面 Chrome 截图确认浅色、深色渲染正常
 - 2026-11-29 新增架构文档、补充调研后重新生成 HTML 阅读版，5 份文档，站内链接和锚点检查 0 个失效

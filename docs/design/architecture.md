@@ -1,6 +1,6 @@
 # 架构设计
 
-> 状态：讨论中，最后更新 2026-11-29。标「已定」的是和作者确认过的；标「建议」的还没确认，实现前要先定下来。接口事实见 [host-interfaces.md](../research/host-interfaces.md)，参考项目见 [reference-projects.md](../research/reference-projects.md)。
+> 状态：已定，进入实现，最后更新 2026-11-30。标「已定」的是和作者确认过的；标「建议」的还没确认，实现前要先定下来。接口事实见 [host-interfaces.md](../research/host-interfaces.md)，参考项目见 [reference-projects.md](../research/reference-projects.md)。
 
 ## 一、one-hud 做什么
 
@@ -47,7 +47,7 @@
 ⑤ 输出   按宽度截断后打印；任何错误都至少输出一行，退出码固定为 0
 ```
 
-两次刷新之间屏幕内容不变，所以显示内容不能依赖「时间在走」，比如倒计时。
+两次刷新之间屏幕内容不变：用时、当前时间、5 小时额度的倒计时显示的都是上次刷新时的值，不操作时会停住（见第十节「不设定时刷新」）。
 
 ## 四、入口参数（已定）
 
@@ -124,17 +124,20 @@ one-hud/
 │   │       ├── context.rs  上下文用量
 │   │       ├── quota.rs    额度与重置时间
 │   │       ├── cost.rs     费用
+│   │       ├── elapsed.rs  用时
+│   │       ├── now.rs      当前时间
 │   │       └── repo.rs     项目名与分支
 │   └── install/            setup、uninstall 两个命令
 │       ├── mod.rs          流程：扫描 → 列清单 → 确认 → 备份 → 写入；卸载时还原
 │       ├── backup.rs       备份与还原
 │       └── settings.rs     改工具的 settings.json：只动 statusLine 一项，其余内容和键顺序不变
 └── tests/
-    ├── fixtures/           真实输入样本，脱敏后入库
+    ├── fixtures/           输入样本：真实样本脱敏后入库；照官方文档手写的叫 doc-example.json 等，和真实样本区分
     │   ├── claude/         订阅、API key、接 DeepSeek 各一份
     │   └── antigravity/
     ├── expected/           期望输出；改了显示，审查时能看到前后差异
-    ├── statusline.rs       端到端：样本输入 → 实际输出，与 expected/ 比对
+    ├── statusline.rs       端到端：样本输入 → 实际输出，与 expected/ 比对；另外直接运行程序，测各种坏输入下退出码为 0、输出不为空
+    ├── module_rules.rs     检查第七节的模块依赖规则
     └── install.rs          安装与卸载：在临时目录里模拟各工具的配置
 ```
 
@@ -168,7 +171,7 @@ one-hud/
 - 写文件：只在 `install/`
 - 所有路径都从传进来的用户主目录推出来，模块里不直接读 `HOME`。这样测试可以在临时目录里跑，碰不到真实配置
 
-用一个测试把规则固定下来：检查 `render/` 的代码里不出现 `crate::hosts`、`crate::git`、`std::fs`、`std::process`。违反就测试失败，不靠人记。
+用测试把规则固定下来（`tests/module_rules.rs`）：按上表和上面三条逐个检查源码文件，例如 `render/` 的代码里不出现 `crate::hosts`、`crate::git`、`std::fs`、`std::process`。违反就测试失败，不靠人记。按文本查，`use std::{fs, ...}` 这种合并写法查不出来，写代码时不用这种写法引入这几个模块。
 
 新增文件或改变依赖方向，先改本节和第六节。
 
@@ -206,9 +209,13 @@ one-hud/
 已定：
 
 - **第一版不读会话记录**（2026-11-29）。模型、上下文、额度、费用、时长来自官方 JSON，分支来自 git，够第一版用。读会话记录要维护缓存，格式没有官方说明，Antigravity 的格式也没确认。以后可能做，见 [ROADMAP.md](../../ROADMAP.md)「后续版本候选」
-- **快照收两个工具字段的总和，每项都允许为空**（2026-11-29）。某个工具没给的项为空，对应的显示块就不显示。意思相同、格式不同的合成一种，例如额度统一成「额度窗口」：名称 + 已用比例 + 重置时刻。文档要写明每个显示块支持哪些工具
+- **快照收两个工具字段的总和，每项都允许为空**（2026-11-29）。某个工具没给的项为空，对应的显示块就不显示。意思相同、格式不同的合成一种，例如额度统一成「额度窗口」：名称 + 已用比例 + 重置时刻。文档要写明每个显示块支持哪些工具。「总和」指概念取两边的并集；第一版显示用不到的字段（会话名、PR、子代理等）不收进快照
+- **字段换算**（2026-11-30，按官方文档样例核对，还没用真实样本核对）。JSON 先读成通用的 JSON 值，再按路径逐个取字段，某个字段类型不对只少显示一项，不会整份读不出来。
+  - Claude：模型 `model.display_name`（官方样例是 `"Opus"`，照原样显示，不拼版本号）、推理强度 `effort.level`、用时 `cost.total_duration_ms`、费用 `cost.total_cost_usd`、上下文 `context_window.used_percentage`、额度 `rate_limits.five_hour` / `seven_day`（`used_percentage` 0–100，`resets_at` 秒级时间戳）。`spend_limit`（网关用户的花费上限）显示设计里没有，第一版不读。可用宽度 = 环境变量 `COLUMNS` − 4（官方要求每行比终端窄至少 4 列，否则被截断）
+  - Antigravity：模型 `model.display_name`、推理强度 `model.effort`，`model` 为 null 时没有模型块；费用 `cost.total_usd`；上下文 `context_window.used_percentage`，官方样例 14.24 与 `remaining_percentage` 85.76 相加为 100，按 0–100 处理；额度 `quota.<分组名>`：已用比例 = (1 − `remaining_fraction`) × 100，重置时刻优先用 `reset_time`（样例是 `2026-07-06T07:50:32Z` 这种 ISO 时间字符串），没有再用「当前时间 + `reset_in_seconds`」；只有 `remaining_amount`、没有比例的分组算不出百分比，不显示；`disabled` 为 true 的不显示。分组名文档只出现 `gemini-weekly`（显示为「每周」），其他分组照原名显示、不加倒计时，采到真实样本后补对应关系。可用宽度 = `terminal_width`，文档没写余量，先原样用
+  - 两边共用：项目名取 `workspace.project_dir` 的最后一级目录名，没有再用 `workspace.current_dir`、`cwd`；git 在 `workspace.current_dir`（没有就用 `cwd`）里查
 - **外来文字在数据进来时清洗，控制字符替换成 `?`，不删除**（2026-11-29）。只在两处做：`hosts/` 转换成快照时、`git.rs` 拿到输出时，渲染器拿到的已经是干净文字。替换而不删除，是为了让用户看得出名字里有特殊字符，做法同 macOS 的 `ls`。字符范围参考 claude-hud 的 `src/utils/sanitize.ts`：以 ESC 开头的终端命令、控制字符、DEL、能让文字倒着显示的字符；借用时保留其 MIT 版权声明。配一个测试：样本里故意塞控制字符，断言输出里除了我们自己的颜色码，没有别的控制字符
-- **git 不缓存，每次刷新直接查**（2026-11-29）。查改动用 `git status`，超时 1 秒；超时就只查分支名，只显示分支、不显示 `*`；输出超过 1 MB 丢弃。查 git 时加三道防护，做法照 claude-hud 的 `collector.mjs`：不加可选锁（`--no-optional-locks`、`GIT_OPTIONAL_LOCKS=0`），免得和用户自己的 git 操作撞锁；不弹密码、不联网（`GIT_TERMINAL_PROMPT=0`、`protocol.allow=never`、`GIT_NO_LAZY_FETCH=1`）；不执行仓库配置里写的命令（`core.fsmonitor=false`，并清掉仓库级的 filter 驱动）。有代码后拿大仓库测一下耗时，慢了再考虑缓存
+- **git 不缓存，每次刷新直接查**（2026-11-29）。每次最多三条命令，各自超时 1 秒，最坏 3 秒，小于 Antigravity 的 5 秒上限：① `git config --local --name-only --get-regexp '^filter\.'` 列出仓库自己配置的 filter 驱动，后面的命令都用 `-c` 清空它们；② `git status --porcelain=v2 --branch -z --ignore-submodules=dirty` 取分支名和是否有改动（还没 `git add` 的新文件也算改动），没在分支上时显示提交号前 7 位；③ 有改动时 `git diff --numstat --no-ext-diff --no-textconv HEAD` 统计增删行。② 超时或输出超过 1 MB，改用 `git rev-parse --abbrev-ref HEAD` 只取分支名，只显示分支、不显示 `*` 和增删行。查 git 时加三道防护，做法照 claude-hud 的 `collector.mjs`：不加可选锁（`--no-optional-locks`、`GIT_OPTIONAL_LOCKS=0`），免得和用户自己的 git 操作撞锁；不弹密码、不联网（`GIT_TERMINAL_PROMPT=0`、`protocol.allow=never`、`GIT_NO_LAZY_FETCH=1`）；不执行仓库配置里写的命令（`core.fsmonitor=false`，并清掉仓库级的 filter 驱动）。有代码后拿大仓库测一下耗时，慢了再考虑缓存
 - **额度重置时间显示具体时刻，5 小时额度另加倒计时**（2026-11-29 定具体时刻，2026-11-30 加倒计时）。今天之内只显示时间（`19:00 重置`），不是今天加星期几（`周一 08:00 重置`）；重置时刻已经过去的不显示。5 小时额度在后面加倒计时 `(2h 15m)`，括号里只放时长，Claude、Antigravity 都显示，额度用完时调亮；7 天和每周额度不加。时区先看环境变量 `TZ`，没设再用系统设置，这是 jiff 取本机时区的默认顺序（文档原话「The `TZ` environment variable overrides and sets the default system time zone」）；读取失败时显示 UTC 时间并标明 `UTC`，不悄悄当成本地时间
 - **不设定时刷新**（2026-11-30）：两个工具都只在有交互时刷新，安装时不给 Claude 设 `refreshInterval`。用时、当前时间、倒计时显示的是上次刷新时的值，不操作时会停住，README 写明
 - **第三方库：serde、serde_json（打开保持键顺序的 `preserve_order` 选项）、unicode-width、jiff**（2026-11-29）。都是标准库做不了的：JSON 解析、字符显示宽度、时区与日历。明确不引：命令行解析库、终端颜色库、正则库、超时库（git 超时用标准库自己写：开线程等待，超过 1 秒杀掉）。读 one-hud 配置的库随配置文件格式一起定
