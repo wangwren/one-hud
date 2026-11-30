@@ -53,14 +53,14 @@
 | 推理强度 | `effort.level`（low/medium/high/xhigh/max） | `model.effort`（low 到 max） | 位置不同；模型不支持时两边都不出现 |
 | 思考开关、快速模式 | `thinking.enabled`、`fast_mode` | 无 | |
 | 上下文窗口大小 | `context_window.context_window_size` | 同名 | Antigravity 未知时为 0 |
-| 上下文已用比例 | `context_window.used_percentage`（0–100，可为 null） | 同名 | Antigravity 取值范围未写明，待确认 |
+| 上下文已用比例 | `context_window.used_percentage`（0–100，可为 null） | 同名 | Antigravity 文档未写明取值范围，真实样本是 0–100，见第六节 |
 | 当前上下文的 token 构成 | `context_window.current_usage`：`input_tokens`、`output_tokens`、`cache_creation_input_tokens`、`cache_read_input_tokens` | 同名 | 两边在第一次模型回复前都是 null；Claude 在 `/compact` 后也会暂时为 null 或 0 |
 | 会话累计 token | `context_window.total_input_tokens`、`total_output_tokens` | 同名 | |
 | 超过 20 万 token | `exceeds_200k_tokens` | 同名 | |
 | 费用 | `cost.total_cost_usd` | `cost.total_usd`（含子代理）、`cost.subagent_usd`、`cost.estimated` | 两边都是按标价估算，不是实际账单；Claude 在 `/clear` 后归零 |
 | 时长 | `cost.total_duration_ms`、`cost.total_api_duration_ms`（毫秒） | 无 | |
 | 代码增删行数 | `cost.total_lines_added`、`total_lines_removed` | 无 | |
-| 额度 | `rate_limits.five_hour` / `seven_day` / `spend_limit`：`used_percentage`（0–100）、`resets_at`（秒级时间戳） | `quota.<分组名>`：`remaining_fraction` 或 `remaining_amount`、`reset_time`、`reset_in_seconds`、`disabled` | **方向相反**：Claude 给已用比例，Antigravity 给剩余比例。Antigravity 只举了 `gemini-weekly` 一个分组名 |
+| 额度 | `rate_limits.five_hour` / `seven_day` / `spend_limit`：`used_percentage`（0–100）、`resets_at`（秒级时间戳） | `quota.<分组名>`：`remaining_fraction` 或 `remaining_amount`、`reset_time`、`reset_in_seconds`、`disabled` | **方向相反**：Claude 给已用比例，Antigravity 给剩余比例。Antigravity 文档只举了 `gemini-weekly` 一个分组名，真实样本有四组，见第六节 |
 | 运行状态 | 无 | `agent_state`：idle / working / tool_use / reviewing / authenticating / initializing / error | |
 | 等待用户确认 | 无 | `tool_confirmation_pending` | |
 | 子代理 | 无（要读会话记录） | `subagents[]`：`name`、`role`、`status` | |
@@ -139,6 +139,27 @@ DeepSeek 官方给了配置方法，主要是设 `ANTHROPIC_BASE_URL=https://api
 3. **one-hud 不为第三方模型做修正**。工具给什么就显示什么，不自己维护模型价格表和上下文窗口表，与「不做定价表」一致
 4. 订阅、API key、接 DeepSeek 三种情况都要取真实样本核对
 
+## 六、真实样本核对
+
+> 2026-11-30 在作者电脑上临时把两个工具的状态栏改成「先存下输入再交给 one-hud」采集，脱敏后存为 `tests/fixtures/claude/subscriber.json`、`tests/fixtures/antigravity/subscriber.json`。各只有一份，样本里没有出现的情况仍以文档为准。
+
+### Claude Code 2.1.332，订阅用户
+
+- `model.display_name` 是 `Opus 5.5`（官方样例写的是 `Opus`），`effort.level` 是 `xhigh`
+- `context_window.used_percentage`、`rate_limits.*.used_percentage` 都是整数；`context_window_size` 是 1000000
+- 比官方文档多一个字段 `scratchpad_dir`（会话临时目录的路径），one-hud 不读
+- 状态栏命令带参数（`--host=claude`）、前面接管道都能正常运行
+
+### Antigravity CLI 1.5.20，Google AI Pro 订阅
+
+- `quota` 有四组：`gemini-5h`、`gemini-weekly`、`3p-5h`、`3p-weekly`。官方模型页的选模型界面把额度分成「Gemini Models」和「Claude and GPT models」两组，各有「Weekly Limit」和「Five Hour Limit」，和这四组对得上；`3p` 推断是 third-party 的缩写，文档没有直接写分组名（来源：<https://antigravity.google/docs/models/>）
+- 还没用过的分组：`remaining_fraction` 为 1，`reset_time` 为 `1970-01-01T00:00:00Z`，`reset_in_seconds` 为 0
+- `model.id` 和 `model.display_name` 都是 `Gemini 4 Neon (High)`，模型名里自带推理强度，`model.effort` 是 `high`
+- `context_window.used_percentage` 是 0–100 的小数（1.91，与 `remaining_percentage` 98.09 相加为 100）
+- 没有 `cost` 字段。文档说「omitted until a cost is reported」，订阅用户会不会出现，待更多样本
+- `plan_tier` 是 `Google AI Pro`；有 `email`（个人信息，入库前已替换）；`transcript_path` 在 `~/.gemini/antigravity/brain/<会话 ID>/` 下
+- 状态栏命令带参数（`--host=antigravity`）、前面接管道都能正常运行，ROADMAP 里「实测带参数」一项已确认
+
 ## 来源
 
 - Claude Code 状态栏文档：<https://code.claude.com/docs/en/statusline>
@@ -150,6 +171,7 @@ DeepSeek 官方给了配置方法，主要是设 `ANTHROPIC_BASE_URL=https://api
 - Antigravity 套餐：<https://antigravity.google/docs/plans/>
 - Antigravity CLI 状态栏文档：<https://antigravity.google/docs/cli/statusline/>
 - Antigravity CLI `/statusline` 命令：<https://antigravity.google/docs/cli/commands/statusline/>
+- Antigravity 模型与额度分组：<https://antigravity.google/docs/models/>
 - Codex 自定义状态栏需求：<https://github.com/openai/codex/issues/20140>
 - Codex 状态栏只能选内置项：<https://codex.danielvaughan.com/2026/05/05/codex-cli-tui-customisation-keymaps-themes-status-lines/>
 - Qwen Code 状态栏：<https://qwenlm.github.io/qwen-code-docs/en/users/features/status-line/>

@@ -69,10 +69,12 @@
 
 - 2026-11-30 实现第 ④ 步：`git.rs`，查分支、是否有改动、增删行，每条命令超时 1 秒，输出超过 1 MB 丢弃。动手前逐项对照 claude-hud `collector.mjs`、`src/git.ts`（提交 `936d537`），据此把方案里的 `git diff` 改成 `git diff-index`（`git diff` 会改写 `.git/index`），filter 驱动改用 `--show-scope` 查找，已写进 architecture.md 第十节
 
+- 2026-11-30 第 ⑤ 步（部分）：经作者同意，临时把两个工具的状态栏改成「先存下输入再交给 one-hud」，采到 Claude 订阅用户、Antigravity Google AI Pro 各一份真实样本，脱敏后存为 `tests/fixtures/*/subscriber.json`，核对结论见 [host-interfaces.md 第六节](docs/research/host-interfaces.md#六真实样本核对)。作者看了两边真实状态栏的截图，指出 Antigravity 第二行顺序和 Claude 不一致、出现 `3p` 分组、模型名里推理强度写了两遍。原因是真实数据有 `gemini-5h`、`gemini-weekly`、`3p-5h`、`3p-weekly` 四组额度，文档只写了一组。已按作者选择修改：只显示当前模型对应的那组额度，`5h` 带倒计时，模型名去掉末尾和推理强度相同的括号
+
 ## 进行中
 
-- 第 ⑤ 步：真实环境试用、采集样本。要临时改作者的工具配置，先问作者
-- 待作者看：在 Ghostty 里对照预览脚本，看实际程序的字符和颜色（命令见「下一个会话从这里开始」）
+- 等作者看修改后的 Antigravity 状态栏，看完把两个工具的 `statusLine` 改回原样（Claude 改回 claude-hud 的命令，Antigravity 删掉这一项；改动前的备份在会话临时目录）
+- 待作者答复：两边状态栏的「现在」显示的是洛杉矶时间，因为环境变量 `TZ=America/Los_Angeles`，而系统设置是上海。按已定规则 `TZ` 优先，要不要保留这个规则
 
 ## 下一个会话从这里开始
 
@@ -88,15 +90,12 @@
 
 - 程序安装位置与分发方式：待定
 - 文档语言（README 中文 / 英文 / 双语）
-- 采集两边真实的状态栏输入数据作为测试样本（脱敏后入库）。Claude 要覆盖订阅、API key、接 DeepSeek 三种情况；接 DeepSeek 时的模型名、上下文窗口大小、费用怎么报，官方文档都没写
-- 确认 Antigravity `context_window.used_percentage` 的取值范围是 0–100 还是 0–1（文档未写明；官方样例 14.24 与剩余 85.76 相加为 100，暂按 0–100 处理）
-- 确认 Antigravity `quota` 除 `gemini-weekly` 外还有哪些额度分组名（文档只举了这一个），尤其 5 小时额度的分组名
-- 确认 Claude `model.display_name` 的真实值（官方样例是 `"Opus"`，显示设计样例写的是 `Opus 5.5`）
+- 再采几份真实样本（脱敏后入库）：Claude 用 API key、接 DeepSeek 两种情况（接 DeepSeek 时的模型名、上下文窗口大小、费用怎么报，官方文档都没写）；Antigravity 用第三方模型时的样本，验证「按模型名选额度组」
+- 确认 Antigravity 订阅用户会不会出现 `cost` 字段（2026-11-30 的 Pro 样本里没有）
 - 确认 Antigravity `terminal_width` 要不要像 Claude 一样留几列余量（文档未写明）
 - 核对 Codex 是否支持 `[tui] status_line_provider`（ccusage 文档提到，与「Codex 不能接管」冲突），看 Codex 官方文档
 - 核对 Claude Code 的 `subagentStatusLine` 设置（CCometixLine README 提到，官方文档还没核对）
 - 确认 Antigravity 的 settings.json 是否允许写注释（允许的话，普通 JSON 库读写会丢注释）
-- 实测 Antigravity 状态栏命令带参数（按 `sh -c` 规则可行，文档没有示例）
 
 ## 后续版本候选
 
@@ -110,6 +109,7 @@
 
 ## 最近验证
 
+- 2026-11-30 真实样本：两个工具的状态栏命令带参数、前面接管道都能正常运行，作者截图里两边都正常显示两行。修改 Antigravity 额度分组和模型名后，`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 63 个测试全过；新增两份真实样本的输出比对，原有 16 份期望输出没有变化。用最新采到的 Antigravity 输入重跑，第二行变成 `Context … 2% │ 5h … 0% resets 07:00 (4h 38m) │ Weekly … 6% resets Wed 23:18`
 - 2026-11-30 第 ④ 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 60 个测试全过。`tests/git.rs` 在临时目录建真实仓库，测干净、有改动、只有新文件、没在分支上、还没有提交、不是仓库；另有两项安全测试：先用普通 git 命令确认仓库配置里的 filter 驱动和 fsmonitor 确实会执行命令，再确认 one-hud 查的时候不执行；查完 `.git/index` 的内容和修改时间都没变。耗时（发布版，含 git，每次运行）：one-hud 仓库约 25 毫秒，Homebrew 仓库（3428 个文件）约 35 毫秒，临时造的 5 万个文件的仓库约 167 毫秒
 - 2026-11-30 第 ③ 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 45 个测试全过。16 份期望输出逐份对照 display.md 检查过，60 列宽的降级结果和 display.md 情况 6 的样例一致。直接运行程序：5 组参数 × 8 种坏输入（空、非 JSON、数组、null、类型不对、二进制、官方样例等），退出码全为 0、输出都不为空。发布版程序 1.2 MB，不进 git 仓库时连续运行 100 次共 0.31 秒
 - 2026-11-30 第 ② 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 24 个测试全过。覆盖：两份官方样例的完整转换结果；空输入、字段为 null、类型不对时只少对应一项；名字里的控制字符被替换；Antigravity 停用的、只有剩余数量的额度分组被跳过

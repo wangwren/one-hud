@@ -1,0 +1,2 @@
+{amber}Gemini 4 Neon{/} {dim}high{/} {dim}│{/} {bold}beiyou{/} {dim}│{/} {dim}Now 14:32{/}
+{dim}Context{/} {dim}□□□□□□□□□□{/} {ok}2%{/} {dim}│{/} {dim}5h{/} {dim}□□□□□□□□□□{/} {ok}0%{/} {dim}resets 23:00{/} {dim}(8h 28m){/} {dim}│{/} {dim}Weekly{/} {ok}■{/}{dim}□□□□□□□□□{/} {ok}6%{/} {dim}resets Thu 15:18{/}

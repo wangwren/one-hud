@@ -1,0 +1,80 @@
+{
+  "session_id": "00000000-0000-0000-0000-000000000000",
+  "transcript_path": "/Users/example/.claude/projects/-Users-example-project-one-hud/00000000-0000-0000-0000-000000000000.jsonl",
+  "cwd": "/Users/example/project/one-hud",
+  "scratchpad_dir": "/private/tmp/claude-501/-Users-example-project-one-hud/00000000-0000-0000-0000-000000000000/scratchpad",
+  "prompt_id": "00000000-0000-0000-0000-000000000000",
+  "effort": {
+    "level": "xhigh"
+  },
+  "session_name": "example-session",
+  "model": {
+    "id": "claude-opus-5-5",
+    "display_name": "Opus 5.5"
+  },
+  "workspace": {
+    "current_dir": "/Users/example/project/one-hud",
+    "project_dir": "/Users/example/project/one-hud",
+    "added_dirs": [],
+    "repo": {
+      "host": "github.com",
+      "owner": "example",
+      "name": "one-hud"
+    }
+  },
+  "version": "2.1.332",
+  "output_style": {
+    "name": "default"
+  },
+  "cost": {
+    "total_cost_usd": 8.243800894999998,
+    "total_duration_ms": 2999089,
+    "total_api_duration_ms": 1489930,
+    "total_lines_added": 3081,
+    "total_lines_removed": 56
+  },
+  "context_window": {
+    "total_input_tokens": 300414,
+    "total_output_tokens": 1253,
+    "context_window_size": 1000000,
+    "current_usage": {
+      "input_tokens": 2,
+      "output_tokens": 1253,
+      "cache_creation_input_tokens": 1275,
+      "cache_read_input_tokens": 299137
+    },
+    "used_percentage": 30,
+    "remaining_percentage": 70
+  },
+  "exceeds_200k_tokens": true,
+  "prompt_cache": {
+    "warm": true,
+    "caching_observed": true,
+    "ttl": "1h",
+    "expires_at": 1796036188,
+    "requests": 71,
+    "misses": 0,
+    "expected_rebuilds": 0,
+    "hit_ratio": 0.9815386075136557,
+    "cache_write_tokens": 273415,
+    "miss_recache_tokens": 0,
+    "last_miss_at": null,
+    "last_miss_cause": null,
+    "miss_causes": {},
+    "recache_tokens_if_cold": 300414
+  },
+  "fast_mode": false,
+  "thinking": {
+    "enabled": true
+  },
+  "rate_limits": {
+    "five_hour": {
+      "used_percentage": 65,
+      "resets_at": 1796040000
+    },
+    "seven_day": {
+      "used_percentage": 30,
+      "resets_at": 1796043600
+    }
+  }
+}

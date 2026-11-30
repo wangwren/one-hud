@@ -132,6 +132,23 @@ fn cases() -> Vec<Case> {
             "claude/doc-control-chars.json",
             En,
         ),
+        // 真实样本（2026-11-30 采集，订阅用户，已脱敏）
+        case(
+            "claude-real-subscriber-zh",
+            "claude",
+            "claude/subscriber.json",
+            Zh,
+        ),
+        // Antigravity 真实样本：不在 git 仓库里；四组额度只显示 Gemini 那组
+        Case {
+            git: None,
+            ..case(
+                "antigravity-real-subscriber-en",
+                "antigravity",
+                "antigravity/subscriber.json",
+                En,
+            )
+        },
     ]
 }
 
