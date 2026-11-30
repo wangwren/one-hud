@@ -188,11 +188,16 @@ one-hud/
 
 **分发方式**（2026-11-30 和作者定，同类项目的做法见 [reference-projects.md](../research/reference-projects.md#安装更新卸载的做法对比)）：
 
-- 每个版本在 GitHub Releases 放一个同时支持 Apple 芯片和 Intel 芯片的程序，用作者的苹果开发者账号签名并经苹果认证，用浏览器下载也不会被系统拦截
-- 仓库里放一个固定的 `install.sh`，不随版本改：从 Releases 的「最新版本」固定链接下载程序，放到 `~/.local/bin/one-hud`，再运行 `one-hud setup`。不想运行脚本的用户可以从 Releases 手动下载
+- 每个版本在 GitHub Releases 放一个同时支持 Apple 芯片和 Intel 芯片的程序 `one-hud-macos.tar.gz`，加一个校验文件 `.sha256`。文件名不带版本号，「最新版本」固定链接（`…/releases/latest/download/<文件名>`）才能一直有效
+- **第一版不做苹果签名认证**（作者 2026-11-30 定）：程序只带 Rust 编译时自动加的临时签名（`codesign -dv` 显示 `Signature=adhoc`），Apple 芯片要求至少有这个签名才能运行。用 curl 下载的文件不带隔离标记，系统不检查（本机实测），一行命令安装不受影响；用浏览器手动下载的，第一次运行会被系统拦截，要去「系统设置 → 隐私与安全性」放行，或运行 `xattr -d com.apple.quarantine ~/.local/bin/one-hud`，README 写明。以后视反馈再加认证，只改发版脚本，安装脚本和下载地址不变。认证要点已按 Apple 文档核对：要 Developer ID Application 证书、开启强化运行保护（`--options runtime`）、带时间戳（`--timestamp`）、打成 zip 用 `notarytool submit --wait` 提交；单独的程序文件没法附上认证结果，用户第一次运行时系统联网查
+- 仓库里放一个固定的 `install.sh`，不随版本改：从「最新版本」固定链接下载，用 `.sha256` 核对，放到 `~/.local/bin/one-hud`，再运行 `one-hud setup`。能拿到终端时用 `< /dev/tty` 接上提问；`~/.local/bin` 不在 PATH 里时只打印要加的那一行，不自动改用户的 shell 配置。设 `ONE_HUD_VERSION` 装指定版本，设 `ONE_HUD_DOWNLOAD_BASE` 换下载地址（测试用，支持 `file://`）。不想运行脚本的用户可以从 Releases 手动下载
 - 更新：重跑同一条安装命令，新版覆盖同一个位置，工具配置不用动
-- 暂不做：自己更新自己的命令、后台检查新版本（后者违反「渲染不联网」）、Homebrew、crates.io、Windows
-- `install.sh` 和发版流程（编译、签名、认证、上传）单独出方案；`setup`、`uninstall` 与分发方式无关，先做
+- 暂不做：自己更新自己的命令、后台检查新版本（后者违反「渲染不联网」）、Homebrew、crates.io、Windows、GitHub Actions 自动发版
+
+**发版流程**（`scripts/release.sh`，作者本机运行）：
+
+1. `scripts/release.sh build`：检查在 `main` 分支、没有未提交的改动、版本号对应的 tag 还不存在、`CHANGELOG.md` 里有这个版本 → 跑格式、clippy、测试 → 分别编译 Apple 芯片和 Intel 芯片两个版本，用 `lipo` 合成一个 → 用 `codesign --force --sign -` 重新加临时签名并核对 → 打包到 `dist/`
+2. `scripts/release.sh publish`：列出将要做的事，再确认一次，然后推送 `main`、打 tag 并推送、用 `gh release create` 建 Release 并上传两个文件，说明取自 `CHANGELOG.md`
 
 清单示意：
 

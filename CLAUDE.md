@@ -31,6 +31,10 @@ HUD 意为「平视显示器」，指叠在视野上的信息条。项目计划�
 - `src/`：源码。目录结构和模块依赖规则见 [docs/design/architecture.md](docs/design/architecture.md) 第六、七节。新增文件或改依赖方向，先改那里
 - `tests/`：集成测试；`tests/fixtures/`：各工具真实输入样本，入库前必须脱敏
 - `target/`：Rust 编译产物，不入库
+- `install.sh`（根目录）：用户运行的安装脚本，一行命令 `curl … | sh` 下载最新版并运行 `one-hud setup`，重跑即更新。固定文件，不随版本改
+- `CHANGELOG.md`（根目录）：每个版本的变化，发版时 Release 说明从这里取
+- `scripts/release.sh`：发版脚本，入库，不含任何证书或密码。`build` 编译打包，`publish` 推送并建 GitHub Release
+- `dist/`：发版产物，不入库
 - 临时文件、参考项目的克隆不放进项目目录
 
 ## 红线

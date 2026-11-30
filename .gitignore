@@ -9,6 +9,7 @@ out/
 coverage/
 *.tsbuildinfo
 target/
+dist/
 
 # 环境变量与密钥
 .env
