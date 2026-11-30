@@ -1,61 +1,83 @@
 # one-hud
 
-给 AI 编程命令行工具用的统一底部状态栏：一个程序、一份配置，同时接入 Claude Code 和 Antigravity CLI，在输入框下方显示模型、上下文用量、额度、费用和 git 分支。
+给 AI 编程命令行工具用的统一状态栏：一个程序同时接入 Claude Code 和 Antigravity CLI，在输入框下方显示模型、上下文、额度、费用和 git 分支。
 
-> 状态：第一版 v0.1.0。进度见 [ROADMAP.md](ROADMAP.md)，各版本的变化见 [CHANGELOG.md](CHANGELOG.md)。
+[![Release](https://img.shields.io/github/v/release/wangwren/one-hud)](https://github.com/wangwren/one-hud/releases/latest)
+[![License](https://img.shields.io/github/license/wangwren/one-hud)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-macOS-lightgrey)
+![Rust](https://img.shields.io/badge/made%20with-Rust-orange)
 
-## 支持范围
+简体中文 | [English](README.en.md)
 
-| 工具 | 第一版 |
-|---|---|
-| Claude Code | 支持 |
-| Antigravity CLI | 支持 |
-| Codex CLI | 暂不支持，接入方式还在核对 |
+![one-hud 在 Claude Code 里的状态栏](docs/images/claude-zh.png)
 
-第一版只支持 macOS。
+## 功能亮点
+
+- **一个程序，多个工具**：Claude Code 和 Antigravity CLI 用同一个状态栏，显示风格一致
+- **两行看全**：第一行是模型、项目与分支、用时、费用、当前时间；第二行是上下文和额度
+- **额度一目了然**：5 小时、7 天或每周额度带进度条和重置时刻，5 小时额度另带倒计时；用到 70% 变橙、90% 变红
+- **终端变窄自动精简**：按顺序省掉次要信息，不会挤成一团
+- **中文、英文两种显示语言**
+- **装卸都安全**：只改各工具配置里的状态栏一项，改之前先备份，卸载时原样还原
+
+## 显示效果
+
+| 位置 | 样例 | 含义 |
+|---|---|---|
+| 第一行 | `Opus 5.5 high` | 模型和推理强度 |
+| | `my-project main* +12 -3` | 项目、git 分支；`*` 表示有未提交的改动，后面是增删行数 |
+| | `◔ 1h 33m` | 会话用时 |
+| | `费用 ~$1.24` | 按标价估算的会话费用 |
+| | `现在 05:20` | 当前时间 |
+| 第二行 | `上下文 ■■■■■□□□□□ 45%` | 上下文已用比例 |
+| | `5小时 ■■■□□□□□□□ 25% 07:35 重置 (2h 15m)` | 5 小时额度：已用比例、重置时刻、还剩多久 |
+| | `7天 ■■■■■■□□□□ 61% 周五 05:20 重置` | 7 天额度（Antigravity 是每周额度） |
+
+没有数据的部分不显示。
+
+额度快满时，用到 70% 变橙、90% 变红，用完显示「已用完」：
+
+![额度快满时的状态栏](docs/images/claude-limit-zh.png)
+
+Antigravity CLI 里的样子：
+
+![one-hud 在 Antigravity CLI 里的状态栏](docs/images/antigravity-zh.png)
 
 ## 安装
-
-在终端里运行：
 
 ```sh
 curl -fsSL https://github.com/wangwren/one-hud/releases/latest/download/install.sh | sh
 ```
 
-它会下载最新版放到 `~/.local/bin/one-hud`，然后运行 `one-hud setup`：
+安装后会列出本机装了的工具，直接回车就全部配好。新开会话或发一条消息后，状态栏就会出现。
 
-- 第一次运行时让你选显示语言，之后可以在 `~/.config/one-hud/config.toml` 里改（`zh` 中文 / `en` 英文）
-- 列出本机装了的工具，直接回车全部配置，也可以输入编号只配其中几个；已经配了别的状态栏的工具会标明「替换」。改任何配置前，原文件都先备份到 `~/.config/one-hud/backups/`
-- 新开会话或发一条消息后，状态栏就会出现
+- **更新**：再运行一遍上面的命令
+- **卸载**：`one-hud uninstall`
+- **改显示语言**：编辑 `~/.config/one-hud/config.toml`，`language = "zh"` 或 `"en"`
 
-安装脚本不会改你的 shell 配置文件。`~/.local/bin` 不在 PATH 里时，它会告诉你要往 `~/.zshrc` 里加哪一行，加了才能在终端里直接输入 `one-hud`；不加也不影响状态栏。
+支持 macOS（Apple 芯片和 Intel 芯片）。
 
-**更新**：再运行一遍上面那条命令。新版覆盖同一个位置，各工具的配置不用动。
-
-**卸载**：运行 `one-hud uninstall`。可以只选其中几个工具，把它们的状态栏还原成安装前的样子，其余设置不动；所有工具都还原后，会问是否一并删除程序和 `~/.config/one-hud/`，直接回车就删。
-
-**状态栏什么时候刷新**：只在工具有动静时刷新（新消息、状态变化等）。不操作时，用时、当前时间、额度倒计时会停在上次刷新时的值。
-
-### 手动下载
-
-1. 从 [Releases](https://github.com/wangwren/one-hud/releases/latest) 下载 `one-hud-macos.tar.gz`（Apple 芯片和 Intel 芯片通用）
-2. 解压，把 `one-hud` 放到 `~/.local/bin/`，然后运行 `~/.local/bin/one-hud setup`
-3. 程序还没有经过苹果认证，用浏览器下载的第一次运行会被系统拦截，提示无法验证是否包含恶意软件。放行办法二选一：
-   - 在「系统设置 → 隐私与安全性」里点「仍要打开」
-   - 在终端运行 `xattr -d com.apple.quarantine ~/.local/bin/one-hud`
-
-用上面那条一行命令安装不会遇到拦截：curl 下载的文件不带浏览器加的「来自网络」标记。
-
-### 从源码安装
+<details>
+<summary>从源码安装</summary>
 
 需要先装 [Rust](https://rustup.rs)：
 
 ```sh
 git clone https://github.com/wangwren/one-hud.git
 cd one-hud
-cargo install --path .   # 程序装到 ~/.cargo/bin/one-hud
+cargo install --path .
 one-hud setup
 ```
+
+</details>
+
+## 支持的工具
+
+| 工具 | 状态 |
+|---|---|
+| Claude Code | 支持 |
+| Antigravity CLI | 支持 |
+| Codex CLI | 暂不支持 |
 
 ## 架构
 
@@ -68,12 +90,6 @@ one-hud setup
 
 详细设计见 [docs/design/architecture.md](docs/design/architecture.md)。
 
-## 原则
-
-- **不静默覆盖**：已经配了其他状态栏的工具默认跳过；改之前先备份，可以一键还原
-- **只读不写**：只读取各工具交过来的数据，不改它们的会话记录；生成状态栏时不联网
-- **永远有输出**：数据缺失时少显示一项，不让整条状态栏变空白
-
 ## 许可证
 
-MIT，全文见根目录的 `LICENSE` 文件。
+[MIT](LICENSE)

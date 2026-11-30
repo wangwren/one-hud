@@ -103,6 +103,8 @@
 
 - 2026-11-30 发版第 ⑤ 步：作者从零按真实用户方式安装（带代理运行 README 的一行命令），装到 `~/.local/bin/one-hud`，Claude 和 Antigravity 都已配置，状态栏显示正常。**发版五步全部完成**
 
+- 2026-11-30 README 重写：中文 `README.md` 加英文 `README.en.md`，结构参考 claude-hud、tt（徽章、截图、功能亮点、显示效果表格、安装、支持的工具、架构）；截图用 `scripts/readme-demo.sh` 生成真实样例，作者在 Ghostty 里截了平时、额度快满、Antigravity 三种的中英文共 6 张，放在 `docs/images/`。中途修了截图脚本取窗口宽度的错误：`$(tput cols)` 量不到终端，退回 80 列，导致截出来的内容被省掉，改用 `stty size </dev/tty`
+
 ## 进行中
 
 - 无
@@ -120,7 +122,6 @@
 
 ## 待办
 
-- README 和作者一起重新维护（作者 2026-11-30 提出）：只介绍项目和安装方式，不写网络、代理之类的说明；文档语言（中文 / 英文 / 双语）一并定
 - 视反馈加苹果签名认证（作者有开发者账号；要点已核对，见 architecture.md 第八节）
 - 暂不做（2026-11-30，作者没有这些环境）：采 Claude 用 API key、Claude 接 DeepSeek、Antigravity 用第三方模型的真实样本。这几种情况目前只按官方文档和推断处理：API key 用户没有额度块；接 DeepSeek 时模型名、上下文窗口大小、费用怎么报不确定；Antigravity「按模型名选额度组」没在第三方模型上验证过。有用户反馈或作者有了环境再补
 - 确认 Antigravity 订阅用户会不会出现 `cost` 字段（2026-11-30 的 Pro 样本里没有）

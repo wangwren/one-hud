@@ -25,6 +25,7 @@ HUD 意为「平视显示器」，指叠在视野上的信息条。项目计划�
 
 - `docs/research/`：调研结论。每份注明来源链接和核对日期，文档没写的内容标「未写明」或「待确认」，不猜
 - `docs/design/`：设计方案。每项标明「已定」或「建议」（建议即还没和作者确认），讨论有结论就更新。`display-preview.sh` 在真实终端里打印显示效果，字符和颜色以它为准，浏览器里的样例只做示意
+- `docs/images/`：README 用的截图。用 `scripts/readme-demo.sh` 在真实终端里生成样例后截图，显示有变化时重截
 - `docs/` 下新增子目录前，先在本节登记用途
 - `scripts/docs-html/`：把项目里的 Markdown 文档生成 HTML 阅读版的脚本、页面模板、样式。作者本地的阅读工具，不入库（已写进 .gitignore）
 - `build/docs/`：HTML 阅读版的输出目录。**Markdown 是唯一源文件**，HTML 不手改、不入库（`build/` 已被 .gitignore 排除）
@@ -33,6 +34,7 @@ HUD 意为「平视显示器」，指叠在视野上的信息条。项目计划�
 - `target/`：Rust 编译产物，不入库
 - `install.sh`（根目录）：用户运行的安装脚本，一行命令 `curl … | sh` 下载最新版并运行 `one-hud setup`，重跑即更新。发版时随 Release 一起上传，用户从 Releases 地址下载它（国内直连 `raw.githubusercontent.com` 连不上）
 - `CHANGELOG.md`（根目录）：每个版本的变化，发版时 Release 说明从这里取
+- `scripts/readme-demo.sh`：用真实的 one-hud 和一个临时 git 仓库打印 README 截图用的状态栏样例，入库
 - `scripts/release.sh`：发版脚本，入库，不含任何证书或密码。`build` 编译打包，`publish` 推送并建 GitHub Release
 - `dist/`：发版产物，不入库
 - 临时文件、参考项目的克隆不放进项目目录
@@ -51,7 +53,7 @@ HUD 意为「平视显示器」，指叠在视野上的信息条。项目计划�
 ## 开源约定
 
 - 许可证：MIT，版权人 wangwren（GitHub 用户名），全文见根目录 `LICENSE`
-- 文档语言：待确认（中文 / 英文 / 双语）
+- 文档语言：README 默认中文（`README.md`），另配英文版 `README.en.md`，两份内容保持一致；README 只介绍项目、安装方式和架构。设计、调研文档用中文
 - 仓库：github.com/wangwren/one-hud（公开）
 - 提交身份：用 GitHub 隐私邮箱 `32296224+wangwren@users.noreply.github.com`、用户名 `wangwren`，设在仓库级 git 配置里。全局配置里是真实邮箱，不能用；新 clone 后要重新设置
 - crates.io 包名：`one-hud` 在 2026-11-30 查询时未被占用；crates.io 不能提前占名，第一次发布时才算拿到
