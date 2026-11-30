@@ -1,0 +1,35 @@
+# 依赖
+node_modules/
+vendor/
+
+# 构建产物
+dist/
+build/
+out/
+coverage/
+*.tsbuildinfo
+target/
+
+# 环境变量与密钥
+.env
+.env.*
+!.env.example
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 编辑器配置
+.idea/
+.vscode/
+*.swp
+
+# AI 本地配置
+.claude/settings.local.json
+CLAUDE.local.md
+
+# 日志
+*.log
+
+# 作者本地工具，不入库
+scripts/docs-html/

@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="arch" viewBox="0 0 960 550" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">one-hud 架构图</title>
+  <desc id="arch-desc">每次刷新：工具启动 one-hud，statusline.rs 把标准输入里的 JSON 交给 hosts/ 下对应工具的文件，换成统一快照 Snapshot；git.rs 补进分支和改动；render/ 按显示配置把快照排成几行文字打印出来，渲染器不知道是哪个工具。安装：用户执行 setup，install/ 向 hosts/ 询问各工具装没装、配置在哪，先把原配置备份到 ~/.config/one-hud/，再只改各工具 settings.json 里的 statusLine。</desc>
+  <style>
+    #arch text { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; font-size: 12px; fill: #1f2328; }
+    #arch .t { font-size: 13px; font-weight: 600; }
+    #arch .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+    #arch .muted { fill: #676d75; }
+    #arch .accent { fill: #2c6b5a; font-weight: 600; }
+    #arch .box { fill: #f3f1ec; stroke: #1f2328; stroke-width: 1.2; }
+    #arch .inner { fill: #fbfaf8; stroke: #9a9fa6; stroke-width: 1; }
+    #arch .ext { fill: none; stroke: #676d75; stroke-width: 1.2; stroke-dasharray: 5 4; }
+    #arch .line { fill: none; stroke: #1f2328; stroke-width: 1.4; }
+    #arch .head { fill: #1f2328; }
+    #arch .boundary { stroke: #2c6b5a; stroke-width: 1.4; stroke-dasharray: 6 5; }
+    #arch .sep { stroke: #d6d2cb; stroke-width: 1; }
+    @media (prefers-color-scheme: dark) {
+      #arch text { fill: #e5e3df; }
+      #arch .muted { fill: #9a9fa6; }
+      #arch .accent { fill: #7cc3ac; }
+      #arch .box { fill: #1e2023; stroke: #c9c6c1; }
+      #arch .inner { fill: #17181a; stroke: #5d6168; }
+      #arch .ext { stroke: #9a9fa6; }
+      #arch .line { stroke: #c9c6c1; }
+      #arch .head { fill: #c9c6c1; }
+      #arch .boundary { stroke: #7cc3ac; }
+      #arch .sep { stroke: #2f3135; }
+    }
+  </style>
+  <defs>
+    <marker id="arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="head"/>
+    </marker>
+  </defs>
+
+  <!-- 图例 -->
+  <rect x="806" y="20" width="24" height="14" rx="3" class="ext"/>
+  <text x="838" y="31" class="muted">one-hud 之外</text>
+
+  <!-- ===== 每次刷新 ===== -->
+  <text x="24" y="32" class="t">每次刷新<tspan class="muted" font-weight="400" dx="10">工具执行 one-hud --host=…</tspan></text>
+
+  <!-- 工具 -->
+  <rect x="24" y="70" width="120" height="40" rx="6" class="ext"/>
+  <text x="84" y="94" text-anchor="middle">Claude Code</text>
+  <rect x="24" y="150" width="120" height="40" rx="6" class="ext"/>
+  <text x="84" y="174" text-anchor="middle">Antigravity</text>
+
+  <line x1="144" y1="90" x2="213" y2="90" class="line" marker-end="url(#arch-arrow)"/>
+  <line x1="144" y1="170" x2="213" y2="170" class="line" marker-end="url(#arch-arrow)"/>
+  <text x="179" y="126" text-anchor="middle" class="muted">标准输入</text>
+  <text x="179" y="142" text-anchor="middle" class="muted mono">JSON</text>
+
+  <!-- statusline.rs -->
+  <rect x="214" y="60" width="150" height="140" rx="8" class="box"/>
+  <text x="289" y="86" text-anchor="middle" class="t mono">statusline.rs</text>
+  <text x="289" y="114" text-anchor="middle" class="muted">读标准输入</text>
+  <text x="289" y="134" text-anchor="middle" class="muted">按 --host 选模块</text>
+  <text x="289" y="154" text-anchor="middle" class="muted">环境、时间只读一次</text>
+  <text x="289" y="174" text-anchor="middle" class="muted">打印，退出码固定 0</text>
+
+  <line x1="364" y1="130" x2="433" y2="130" class="line" marker-end="url(#arch-arrow)"/>
+  <text x="399" y="121" text-anchor="middle" class="muted">原始 JSON</text>
+
+  <!-- hosts/ -->
+  <rect x="434" y="60" width="150" height="140" rx="8" class="box"/>
+  <text x="509" y="86" text-anchor="middle" class="t mono">hosts/</text>
+  <rect x="450" y="100" width="118" height="24" rx="4" class="inner"/>
+  <text x="509" y="116" text-anchor="middle" class="mono">claude.rs</text>
+  <rect x="450" y="130" width="118" height="24" rx="4" class="inner"/>
+  <text x="509" y="146" text-anchor="middle" class="mono">antigravity.rs</text>
+  <rect x="450" y="160" width="118" height="24" rx="4" class="ext"/>
+  <text x="509" y="176" text-anchor="middle" class="muted">新工具 = 新文件</text>
+
+  <!-- 边界 -->
+  <line x1="600" y1="52" x2="600" y2="200" class="boundary"/>
+  <text x="600" y="46" text-anchor="middle" class="accent">此后不分工具</text>
+
+  <line x1="584" y1="130" x2="673" y2="130" class="line" marker-end="url(#arch-arrow)"/>
+  <text x="640" y="121" text-anchor="middle" class="accent mono">Snapshot</text>
+
+  <!-- git.rs -->
+  <line x1="640" y1="250" x2="640" y2="135" class="line" marker-end="url(#arch-arrow)"/>
+  <text x="632" y="232" text-anchor="end" class="muted">分支、改动</text>
+  <rect x="560" y="250" width="160" height="40" rx="6" class="box"/>
+  <text x="640" y="275" text-anchor="middle"><tspan class="mono" font-weight="600">git.rs</tspan><tspan class="muted" dx="6">查分支、改动</tspan></text>
+
+  <!-- render/ -->
+  <rect x="674" y="60" width="150" height="140" rx="8" class="box"/>
+  <text x="749" y="86" text-anchor="middle" class="t mono">render/</text>
+  <rect x="690" y="100" width="118" height="24" rx="4" class="inner"/>
+  <text x="749" y="116" text-anchor="middle"><tspan class="mono">blocks/</tspan><tspan dx="4">各显示块</tspan></text>
+  <rect x="690" y="130" width="118" height="24" rx="4" class="inner"/>
+  <text x="749" y="146" text-anchor="middle">排版 · 按宽度截断</text>
+  <text x="749" y="178" text-anchor="middle" class="muted">纯计算，不读文件</text>
+
+  <!-- config.rs -->
+  <line x1="790" y1="250" x2="790" y2="201" class="line" marker-end="url(#arch-arrow)"/>
+  <text x="798" y="230" class="muted">显示配置</text>
+  <rect x="736" y="250" width="150" height="40" rx="6" class="box"/>
+  <text x="811" y="275" text-anchor="middle"><tspan class="mono" font-weight="600">config.rs</tspan><tspan class="muted" dx="6">写错用默认</tspan></text>
+
+  <!-- 输出 -->
+  <line x1="824" y1="130" x2="869" y2="130" class="line" marker-end="url(#arch-arrow)"/>
+  <text x="847" y="121" text-anchor="middle" class="muted">打印</text>
+  <rect x="870" y="108" width="66" height="44" rx="6" class="ext"/>
+  <text x="903" y="135" text-anchor="middle">底部栏</text>
+
+  <line x1="24" y1="322" x2="936" y2="322" class="sep"/>
+
+  <!-- ===== 安装 ===== -->
+  <text x="24" y="356" class="t">安装<tspan class="muted" font-weight="400" dx="10">用户执行 one-hud setup / uninstall</tspan></text>
+
+  <rect x="24" y="416" width="120" height="40" rx="6" class="ext"/>
+  <text x="84" y="440" text-anchor="middle">用户</text>
+  <line x1="144" y1="436" x2="213" y2="436" class="line" marker-end="url(#arch-arrow)"/>
+  <text x="179" y="427" text-anchor="middle" class="muted">执行</text>
+
+  <!-- install/ -->
+  <rect x="214" y="390" width="150" height="120" rx="8" class="box"/>
+  <text x="289" y="416" text-anchor="middle" class="t mono">install/</text>
+  <text x="289" y="442" text-anchor="middle" class="muted">扫描 → 列清单</text>
+  <text x="289" y="462" text-anchor="middle" class="muted">确认 → 备份 → 写入</text>
+  <text x="289" y="482" text-anchor="middle" class="muted">uninstall：还原</text>
+
+  <!-- install 问 hosts -->
+  <polyline points="364,408 509,408 509,201" class="line" marker-end="url(#arch-arrow)"/>
+  <text x="501" y="268" text-anchor="end" class="muted">识别、配置位置</text>
+
+  <!-- 备份、写入 -->
+  <line x1="364" y1="442" x2="559" y2="442" class="line" marker-end="url(#arch-arrow)"/>
+  <text x="462" y="434" text-anchor="middle" class="muted">① 备份原配置</text>
+  <rect x="560" y="420" width="220" height="44" rx="6" class="ext"/>
+  <text x="670" y="446" text-anchor="middle"><tspan class="mono">~/.config/one-hud/</tspan><tspan class="muted" dx="6">备份</tspan></text>
+
+  <line x1="364" y1="496" x2="559" y2="496" class="line" marker-end="url(#arch-arrow)"/>
+  <text x="462" y="488" text-anchor="middle" class="muted">② 只改 statusLine</text>
+  <rect x="560" y="474" width="220" height="44" rx="6" class="ext"/>
+  <text x="670" y="500" text-anchor="middle">各工具 <tspan class="mono">settings.json</tspan></text>
+  <text x="796" y="500" class="muted">已有状态栏默认跳过</text>
+</svg>
