@@ -1,0 +1,6 @@
+{
+  "cwd": "/Users/example/evil\u001b]0;pwned\u0007dir",
+  "model": { "id": "claude-opus-5-5", "display_name": "Opus\u001b[31m 5.5\u009b" },
+  "workspace": { "current_dir": "/Users/example/evil\u001b]0;pwned\u0007dir", "project_dir": "/Users/example/evil\u001b]0;pwned\u0007dir" },
+  "effort": { "level": "high‮\n" }
+}

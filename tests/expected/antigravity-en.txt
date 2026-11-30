@@ -1,0 +1,2 @@
+{amber}Gemini Pro{/} {dim}high{/} {dim}│{/} {bold}one-hud{/} {slate}main*{/} {add}+12{/} {del}-3{/} {dim}│{/} {dim}Cost ~$0.80{/} {dim}│{/} {dim}Now 14:32{/}
+{dim}Context{/} {ok}■■■{/}{dim}□□□□□□□{/} {ok}30%{/} {dim}│{/} {dim}Weekly{/} {ok}■■{/}{dim}□□□□□□□□{/} {ok}22%{/} {dim}resets Mon 08:00{/}

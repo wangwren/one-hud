@@ -1,0 +1,2 @@
+{amber}Opus 5.5{/} {dim}high{/} {dim}│{/} {bold}one-hud{/} {slate}main*{/} {add}+1.2k{/} {del}-340{/} {dim}│{/} {dim}◔ 3h 05m{/} {dim}│{/} {dim}费用 ~$16.80{/} {dim}│{/} {dim}现在 14:32{/}
+{dim}上下文{/} {crit}■■■■■■■■■{/}{dim}□{/} {crit}92%{/} {dim}│{/} {dim}5小时{/} {crit}■■■■■■■■■■{/} {crit}已用完{/} {dim}15:14 重置{/} (42m) {dim}│{/} {dim}7天{/} {warn}■■■■■■■■{/}{dim}□□{/} {warn}78%{/} {dim}周四 08:00 重置{/}

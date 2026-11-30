@@ -8,7 +8,10 @@ repository = "https://github.com/wangwren/one-hud"
 
 [dependencies]
 jiff = "1.0.3"
+serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+toml = { version = "1.2.3", default-features = false, features = ["parse", "serde", "std"] }
+unicode-width = "0.2.3"
 
 # 非测试代码禁止 unwrap、expect：遇到意外情况要少显示一项，不能整个程序崩溃。
 # 测试代码在各自的测试模块或文件开头用 allow 放开。

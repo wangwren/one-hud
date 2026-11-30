@@ -1,0 +1,2 @@
+{amber}Opus 5.5{/} {dim}high{/} {dim}│{/} {bold}one-hud{/} {slate}main*{/} {dim}│{/} {dim}◔ 1h 33m{/} {dim}│{/} {dim}费用 ~$1.24{/}
+{dim}上下文{/} {ok}45%{/} {dim}│{/} {dim}5小时{/} {ok}25%{/} {dim}(2h 15m){/} {dim}│{/} {dim}7天{/} {ok}61%{/}

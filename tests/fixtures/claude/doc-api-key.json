@@ -1,0 +1,8 @@
+{
+  "cwd": "/Users/example/one-hud",
+  "model": { "id": "claude-opus-5-5", "display_name": "Opus 5.5" },
+  "workspace": { "current_dir": "/Users/example/one-hud", "project_dir": "/Users/example/one-hud" },
+  "cost": { "total_cost_usd": 1.24, "total_duration_ms": 5610000 },
+  "context_window": { "context_window_size": 200000, "used_percentage": 45 },
+  "effort": { "level": "high" }
+}

@@ -1,0 +1,2 @@
+{amber}Opus 5.5{/} {dim}high{/} {dim}│{/} {bold}one-hud{/} {slate}main{/} {dim}│{/} {dim}◔ 0m{/} {dim}│{/} {dim}Now 14:32{/}
+{dim}5h{/} {dim}□□□□□□□□□□{/} {ok}3%{/} {dim}resets 18:28{/} {dim}(3h 56m){/} {dim}│{/} {dim}7d{/} {ok}■■■■{/}{dim}□□□□□□{/} {ok}40%{/} {dim}resets Mon 08:00{/}

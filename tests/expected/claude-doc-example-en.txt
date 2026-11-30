@@ -1,0 +1,2 @@
+{amber}Opus{/} {dim}high{/} {dim}│{/} {bold}directory{/} {dim}│{/} {dim}◔ 0m{/} {dim}│{/} {dim}Cost ~$0.01{/} {dim}│{/} {dim}Now 14:32{/}
+{dim}Context{/} {ok}■{/}{dim}□□□□□□□□□{/} {ok}8%{/} {dim}│{/} {dim}5h{/} {ok}■■{/}{dim}□□□□□□□□{/} {ok}24%{/} {dim}│{/} {dim}7d{/} {ok}■■■■{/}{dim}□□□□□□{/} {ok}41%{/}

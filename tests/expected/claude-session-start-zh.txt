@@ -1,0 +1,2 @@
+{amber}Opus 5.5{/} {dim}high{/} {dim}│{/} {bold}one-hud{/} {slate}main{/} {dim}│{/} {dim}◔ 0m{/} {dim}│{/} {dim}现在 14:32{/}
+{dim}5小时{/} {dim}□□□□□□□□□□{/} {ok}3%{/} {dim}18:28 重置{/} {dim}(3h 56m){/} {dim}│{/} {dim}7天{/} {ok}■■■■{/}{dim}□□□□□□{/} {ok}40%{/} {dim}周一 08:00 重置{/}

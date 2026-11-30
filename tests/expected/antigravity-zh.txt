@@ -1,0 +1,2 @@
+{amber}Gemini Pro{/} {dim}high{/} {dim}│{/} {bold}one-hud{/} {slate}main*{/} {add}+12{/} {del}-3{/} {dim}│{/} {dim}费用 ~$0.80{/} {dim}│{/} {dim}现在 14:32{/}
+{dim}上下文{/} {ok}■■■{/}{dim}□□□□□□□{/} {ok}30%{/} {dim}│{/} {dim}每周{/} {ok}■■{/}{dim}□□□□□□□□{/} {ok}22%{/} {dim}周一 08:00 重置{/}

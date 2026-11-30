@@ -1,0 +1,17 @@
+{
+  "cwd": "/Users/example/one-hud",
+  "session_id": "00000000-0000-0000-0000-000000000000",
+  "model": { "id": "gemini-pro", "display_name": "Gemini Pro", "effort": "high" },
+  "workspace": { "current_dir": "/Users/example/one-hud", "project_dir": "/Users/example/one-hud" },
+  "context_window": { "context_window_size": 1048576, "used_percentage": 30, "remaining_percentage": 70 },
+  "product": "antigravity",
+  "quota": {
+    "gemini-weekly": { "remaining_fraction": 0.78, "reset_time": "2026-12-07T00:00:00Z", "reset_in_seconds": 581280 }
+  },
+  "agent_state": "idle",
+  "vcs": { "type": "git" },
+  "plan_tier": "Pro",
+  "email": "user@example.com",
+  "terminal_width": 160,
+  "cost": { "total_usd": 0.8, "subagent_usd": 0, "estimated": false }
+}

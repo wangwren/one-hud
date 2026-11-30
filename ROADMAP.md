@@ -65,15 +65,18 @@
 
 - 2026-11-30 实现第 ② 步：`snapshot.rs`（统一快照）；`sanitize.rs`（控制字符换成 `?`，字符范围已对照 claude-hud `sanitize.ts` 提交 `936d537`）；`hosts/`（接口、登记列表、Claude 和 Antigravity 的转换）。样本 `tests/fixtures/claude/doc-example.json` 是官方文档的完整样例原文，`tests/fixtures/antigravity/doc-example.json` 按官方字段表和样例值手写。新增依赖 serde_json、jiff（Antigravity 的重置时刻是时间字符串，要解析）
 
+- 2026-11-30 实现第 ③ 步：`render/`（七个显示块、按宽度降级和折行、颜色集中在 `theme.rs`）、`config.rs`（只有 `language`，写错退回默认，默认按 `LANG` 猜）、`statusline.rs` 串起「读输入 → 转换 → 渲染 → 打印」。输出比对测试 `tests/statusline.rs` 覆盖 display.md 六种情况的中英文、60 列和 20 列宽、`NO_COLOR`、读不到时区、官方完整样例、名字里夹控制字符，期望输出在 `tests/expected/`。手写样本统一用 `doc-` 开头
+
 ## 进行中
 
-- 第 ③ 步：`render/`、`config.rs`，`statusline.rs` 串起流程
+- 第 ④ 步：`git.rs`
+- 待作者看：在 Ghostty 里对照预览脚本，看实际程序的字符和颜色（命令见「下一个会话从这里开始」）
 
 ## 下一个会话从这里开始
 
 1. **先读**：CLAUDE.md → 本文件 → [architecture.md](docs/design/architecture.md)（重点第五至十节）→ [display.md](docs/design/display.md)（第一、二节）。显示效果在终端里运行 `bash docs/design/display-preview.sh` 看，浏览器里的样例只做示意
 2. **本轮方案的五步**（见「当前阶段」），每步做完跑通 `cargo fmt --check`、`cargo clippy --all-targets -- -D warnings`、`cargo test`，更新本文件，提交一次（不推送）
-   - ③ 渲染：输出比对测试放 `tests/statusline.rs`，期望输出放 `tests/expected/`，颜色控制码换成能读的标记；做完请作者在 Ghostty 里对照预览脚本看一遍
+   - ③ 渲染：输出比对测试放 `tests/statusline.rs`，期望输出放 `tests/expected/`，颜色控制码换成能读的标记；改了显示规则后运行 `UPDATE_EXPECTED=1 cargo test` 重新生成，再逐个检查差别。作者在 Ghostty 里对照：先 `bash docs/design/display-preview.sh`，再 `cargo build --release && for f in tests/fixtures/*/doc-*.json; do h=$(basename $(dirname $f)); echo "== $f"; COLUMNS=$(tput cols) ./target/release/one-hud --host=$h < $f; done`（样本里的时刻固定在 2026-11-30，所以重置时刻可能显示为已过去而不出现）
    - ④ git：做法照 claude-hud `collector.mjs`（提交 `936d537`），实现时逐行对照源码
    - ⑤ 采集真实样本：要临时把工具的状态栏改成 `tee <采样文件> | one-hud --host=...`，会改作者的工具配置，先问作者，采完立即还原
 3. **之后**：和作者定「程序装在哪、怎么分发」，再出 `install/`（`setup`、`uninstall`）的方案
@@ -105,6 +108,7 @@
 
 ## 最近验证
 
+- 2026-11-30 第 ③ 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 60 个测试全过。16 份期望输出逐份对照 display.md 检查过，60 列宽的降级结果和 display.md 情况 6 的样例一致。直接运行程序：5 组参数 × 8 种坏输入（空、非 JSON、数组、null、类型不对、二进制、官方样例等），退出码全为 0、输出都不为空。发布版程序 1.2 MB，不进 git 仓库时连续运行 100 次共 0.31 秒
 - 2026-11-30 第 ② 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 24 个测试全过。覆盖：两份官方样例的完整转换结果；空输入、字段为 null、类型不对时只少对应一项；名字里的控制字符被替换；Antigravity 停用的、只有剩余数量的额度分组被跳过
 - 2026-11-30 第 ① 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 8 个测试全过；`echo '{}' | one-hud --host=claude` 输出 `one-hud`、退出码 0；`--version`、`--help` 正常。改文档后重新生成 HTML 阅读版 7 份，Markdown 相对链接检查无失效
 - 2026-11-29 文档阶段，没有代码可验证。接口字段来自官方文档页面（链接见 host-interfaces.md），还没有用真实输入数据核对过

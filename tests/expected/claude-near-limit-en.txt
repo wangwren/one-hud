@@ -1,0 +1,2 @@
+{amber}Opus 5.5{/} {dim}high{/} {dim}│{/} {bold}one-hud{/} {slate}main*{/} {add}+1.2k{/} {del}-340{/} {dim}│{/} {dim}◔ 3h 05m{/} {dim}│{/} {dim}Cost ~$16.80{/} {dim}│{/} {dim}Now 14:32{/}
+{dim}Context{/} {crit}■■■■■■■■■{/}{dim}□{/} {crit}92%{/} {dim}│{/} {dim}5h{/} {crit}■■■■■■■■■■{/} {crit}used up{/} {dim}resets 15:14{/} (42m) {dim}│{/} {dim}7d{/} {warn}■■■■■■■■{/}{dim}□□{/} {warn}78%{/} {dim}resets Thu 08:00{/}
