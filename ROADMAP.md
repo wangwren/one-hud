@@ -94,9 +94,11 @@
 
 - 2026-11-30 发版第 ② 步：`install.sh`（下载最新版、用 `.sha256` 核对、装到 `~/.local/bin/one-hud`、能拿到终端时用 `< /dev/tty` 运行 setup、PATH 不含 `~/.local/bin` 时只打印要加的那一行）；README「安装」改为一行命令，补「手动下载」（含被系统拦截时的放行办法）和「从源码安装」
 
+- 2026-11-30 发版第 ③ 步：装了 Intel 芯片的编译目标（`rustup target add x86_64-apple-darwin`）；`scripts/release.sh` 的 `build`、`publish` 两步。实现中修了两处：芯片检查的匹配规则把两个名字中间的空格算了两遍，两种都在也报缺少；macOS 自带的 bash 3.2 会把变量后面紧跟的中文标点当成变量名的一部分，改用 `${变量}` 写法
+
 ## 进行中
 
-- 发版第 ③ 步：装 Intel 芯片的编译目标，写 `scripts/release.sh`
+- 发版第 ④ 步：公开发布，运行前问作者
 
 ## 下一个会话从这里开始
 
@@ -132,6 +134,7 @@
 
 ## 最近验证
 
+- 2026-11-30 `scripts/release.sh build`：fmt、clippy、测试全过；合成的程序 `lipo -archs` 为 `x86_64 arm64`，`codesign -dv` 显示 `Mach-O universal`、`Signature=adhoc`，`--version` 为 `one-hud 0.1.0`；压缩包校验通过、里面只有 `one-hud`；用这个压缩包经 `install.sh`（`file://`）安装成功、没有隔离标记、跑状态栏正常。`publish` 回答 no 试运行：待办事项和取自 CHANGELOG 的说明都正确，没打 tag、没推送。推送前扫描仓库：没有本机路径、真实邮箱、会话 ID，提交作者都是 GitHub 隐私邮箱
 - 2026-11-30 `install.sh`：`sh -n` 语法检查通过；用本地编译的程序打成 `one-hud-macos.tar.gz` 加 `.sha256`，以 `ONE_HUD_DOWNLOAD_BASE=file://…` 在假用户主目录里走了六种情况：没有终端时安装并按默认配置（不提问）；假终端里模拟 `cat install.sh | sh`，照样提问，选 1 中文、只配 2 → Claude 没动；重跑即更新，已配置的显示「不动」；校验值不对 → 停止、不安装、退出码 1；下载地址不存在 → 报错、退出码 1；临时目录都已清理
 - 2026-11-30 删除提问改为回车 = 删除：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 92 个测试全过。用程序副本（放在假用户主目录的 `~/.local/bin/one-hud`，免得删掉编译出来的程序本身）走了三种情况：假终端里 setup、uninstall、删除提问都回车 → Claude 配置逐字节还原，程序和 `~/.config/one-hud` 都已删除；`uninstall --yes` → 彻底卸载；不在终端里又没加 `--yes` → 程序保留，只打印删除命令。`tests/install.rs` 开头注明不要在测试里运行 `uninstall --yes`
 - 2026-11-30 编号挑选：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 92 个测试全过（新增：挑选回答解析、提问文字、「还有工具读不出来但写着 one-hud 时不提删除程序」）。用假终端逐句回答走了五种情况：setup 只选 2 → Claude 没动；再 setup 回车 → Claude 被替换，已配置的 Antigravity 不编号；uninstall 先输错再选 1 → 重问一次，Claude 逐字节还原，提示 Antigravity 还在用、不问删除程序；再 uninstall 回车 → Antigravity 逐字节还原，删除提问回车不删；setup 输 0 → 两边都没动
