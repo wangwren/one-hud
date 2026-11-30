@@ -2,7 +2,7 @@
 
 给 AI 编程命令行工具用的统一底部状态栏：一个程序、一份配置，同时接入 Claude Code 和 Antigravity CLI，在输入框下方显示模型、上下文用量、额度、费用和 git 分支。
 
-> 状态：设计阶段，还没有可用版本。进度见 [ROADMAP.md](ROADMAP.md)。
+> 状态：开发中，还没有发布。状态栏已经能用，安装命令正在做。进度见 [ROADMAP.md](ROADMAP.md)。
 
 ## 支持范围
 

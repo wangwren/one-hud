@@ -100,6 +100,36 @@ one-hud 的取舍：字符范围参考 claude-hud；改成替换为 `?` 而不�
 
 one-hud 照搬这套做法
 
+## 安装、更新、卸载的做法对比
+
+> 核对日期：2026-11-30。读的是各项目 README 或官方安装文档，token-tracker、starship 另读了安装脚本。文档没写的标「没写」。
+
+| 项目 | 安装 | 程序放哪 | 更新 | 卸载 |
+|---|---|---|---|---|
+| claude-hud | Claude Code 插件：`/plugin marketplace add jarrodwatts/claude-hud`、`/plugin install claude-hud`，再运行 `/hud`，它「checks your setup and points your status line at the HUD, after asking you」 | 插件目录，由 Claude Code 管理 | 默认不自动更新（「Claude Code doesn't auto-update third-party plugins by default」），手动 `claude plugin update`，或在 `/plugin` 里打开自动更新 | 没写，也没写怎么还原原来的状态栏 |
+| token-tracker | `curl -sSL …/install.sh \| bash`：脚本依次尝试 uv、pipx、独立的 Python 环境、`pip --user` 安装，清理其他位置的旧 `tt`，PATH 里没有安装目录时打印需要加的那一行，最后用完整路径运行 `tt setup` | uv / pipx 的目录，或 `~/.local/bin/tt` | 重跑同一条安装命令，「脚本幂等、自动升到最新」 | `tt unsetup`「卸载并恢复安装前的配置」；程序本身怎么删没写 |
+| CCometixLine（Rust） | 三种：`npm install -g @cometix/ccline`（npm 包里带编译好的程序）；从 GitHub Releases 下载对应芯片的压缩包，手动解压、加执行权限；自己编译 | 固定在 `~/.claude/ccline/ccline` | `ccline update` 只检查不下载；它每天在后台检查一次，有新版在状态栏显示提示，「it never downloads anything」；npm 用户用 `npm update -g` | 没写 |
+| starship（Rust） | `curl -sS https://starship.rs/install.sh \| sh`，或 Homebrew、cargo 等 | 默认 `/usr/local/bin`，可用 `-b` 改 | 重跑脚本（脚本开头写明「if starship is already installed it will be updated to the latest version」） | 没写 |
+| uv（Rust） | `curl -LsSf https://astral.sh/uv/install.sh \| sh`，或 Homebrew、pip 等；可在地址里写版本号装指定版本 | `~/.local/bin/uv` | 用安装脚本装的可以 `uv self update`，其他方式装的用各自的包管理器更新 | 删掉 `~/.local/bin/uv`、`~/.local/bin/uvx` |
+
+几点结论：
+
+- **安装脚本是固定文件，不用每次发版上传**。starship 的脚本从 GitHub 的「最新版本」固定链接下载（`https://github.com/starship/starship/releases/latest/download/starship-<平台>.tar.gz`），指定版本时才换成带版本号的地址
+- **单个程序文件的 Rust 工具，主流做法是「GitHub Releases 放程序 + 固定的安装脚本」**，更新就是重跑脚本；uv 另加了自己更新自己的命令
+- **卸载普遍做得差**：五个里只有 token-tracker 有还原配置的命令
+- CCometixLine 用 npm 分发，但把程序复制到固定目录，配置里的路径不随 Node 版本变化；它在状态栏运行时每天联网检查一次新版，违反 one-hud「渲染不联网」的红线，不学
+- 五个项目的安装文档都没提 macOS 对下载程序的拦截和苹果认证
+
+one-hud 的取舍（2026-11-30 和作者定）：GitHub Releases 放签名并经苹果认证的程序，仓库里放固定的 `install.sh`，程序固定在 `~/.local/bin/one-hud`，重跑脚本即更新；`one-hud uninstall` 还原配置。详见 [architecture.md 第八节](../design/architecture.md#八安装流程已定)。
+
+来源：
+
+- <https://github.com/jarrodwatts/claude-hud>
+- <https://github.com/stormzhang/token-tracker>、<https://raw.githubusercontent.com/stormzhang/token-tracker/main/install.sh>
+- <https://github.com/Haleclipse/CCometixLine>
+- <https://starship.rs/guide/>、<https://starship.rs/install.sh>
+- <https://docs.astral.sh/uv/getting-started/installation/>
+
 ## 对 one-hud 的取舍
 
 | 方面 | 做法 | 来源 |
@@ -107,7 +137,7 @@ one-hud 照搬这套做法
 | 分层 | 每个工具一个适配层 → 统一快照 → **同一个**渲染器 | token-tracker 的分层，补上它缺的显示层统一 |
 | 数据 | 官方字段优先，缺失才推算 | claude-hud |
 | 范围 | 只做状态栏，不做报表和定价表（待确认） | token-tracker 的教训 |
-| 安装 | 检测、备份、可还原；升级不用重新安装 | token-tracker + claude-hud 启动器 |
+| 安装 | 检测、备份、可还原；升级不用重新配置；Releases + 固定安装脚本 | token-tracker 的安装脚本和还原，starship 的「最新版本」固定链接 |
 | 安全 | 清洗不可信文字；不搞重型隔离 | claude-hud 取一半 |
 | 测试 | 输出快照比对 + 真实输入样本 | claude-hud |
 | 显示 | 默认克制，更多内容可选 | claude-hud |

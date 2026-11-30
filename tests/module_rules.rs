@@ -77,11 +77,12 @@ struct OnlyIn {
 const IO_RULES: &[OnlyIn] = &[
     OnlyIn {
         patterns: &["stdin()", "env::var", "::now()"],
-        allowed: &["statusline.rs"],
-        reason: "读标准输入、环境变量、当前时间只在 statusline.rs，每次运行读一次再往下传",
+        allowed: &["statusline.rs", "install/mod.rs"],
+        reason: "读标准输入、环境变量、当前时间只在两个命令的入口 statusline.rs、install/mod.rs，\
+                 每次运行读一次再往下传",
     },
     OnlyIn {
-        patterns: &["std::process", "Command::new"],
+        patterns: &["process::Command", "Command::new"],
         allowed: &["git.rs"],
         reason: "运行外部命令只在 git.rs",
     },

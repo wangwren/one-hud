@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-**阶段 1：第一版实现。状态栏部分已完成（2026-11-30），下一步是安装命令。** 状态栏部分分五步完成：① 项目骨架和规则 ② 快照、文字清洗、两个工具的转换 ③ 渲染和配置 ④ git ⑤ 真实环境试用、采集样本。两个工具都在作者电脑上实际跑过。安装命令（`setup`、`uninstall`）还没做，要先和作者定「程序装在哪、怎么分发」，再单独出方案。
+**阶段 1：第一版实现。状态栏部分已完成（2026-11-30），正在做安装命令。** 状态栏部分分五步完成：① 项目骨架和规则 ② 快照、文字清洗、两个工具的转换 ③ 渲染和配置 ④ git ⑤ 真实环境试用、采集样本，两个工具都在作者电脑上实际跑过。安装命令（`setup`、`uninstall`）2026-11-30 作者确认方案，分四步：① 文档 ② 安装信息、改配置文件、备份 ③ 两个命令的流程和测试 ④ 在作者电脑上实测。之后再出发版方案（`install.sh`、编译、签名、认证、上传）。
 
 ## 已确定的决策
 
@@ -37,6 +37,8 @@
 - 2026-11-30 范围：只做状态栏，不做用量统计报表和模型定价表；Codex 不做「回答后追加两行文字」的变通接入
 - 2026-11-30 第一版先做状态栏，安装命令另出方案；Antigravity 的转换提前到和 Claude 一起做，好同时对着两种输入设计快照
 - 2026-11-30 代码注释用中文；`--help` 提示文字用英文；每完成一步提交一次（不推送）
+- 2026-11-30 分发方式：GitHub Releases 放签名并经苹果认证的程序（作者有苹果开发者账号），仓库里放固定的 `install.sh`，程序固定在 `~/.local/bin/one-hud`，重跑脚本即更新；暂不做自更新命令、后台检查新版、Homebrew、crates.io、Windows。依据是同类项目调研（reference-projects.md「安装、更新、卸载的做法对比」）
+- 2026-11-30 `setup` / `uninstall` 细则见 architecture.md 第八节：不在终端里运行时 setup 直接执行，但替换已有状态栏必须加 `--replace`；uninstall 从备份里找安装前的状态栏，默认不删程序和配置目录
 - 2026-11-30 时区维持原规则：先读环境变量 `TZ`，没设才用系统设置。作者环境里设了 `TZ=America/Los_Angeles`，状态栏显示洛杉矶时间，作者确认按环境变量来
 - 2026-11-30 Antigravity 只显示当前模型对应的那组额度（Gemini 组或第三方组），作者从三种方案里选定
 - 2026-11-30 显示细则补充（display.md）：大数字去掉末尾 `.0`；百分比四舍五入、没到 100 最多显示 99%；变窄时丢块顺序补全；不认识的 Antigravity 额度分组照原名显示
@@ -75,9 +77,12 @@
 
 - 2026-11-30 作者确认修改后的 Antigravity 状态栏正常。两个工具的 `statusLine` 已改回原样：Claude 改回 claude-hud 的命令，和改动前的备份逐字节一致；Antigravity 删掉了这一项。试用期间 agy 自己往配置里加了一个目录，因为只还原 `statusLine` 一项，这条被保留了下来，印证了「卸载只改回 `statusLine`、不整个盖回备份」的规则
 
+- 2026-11-30 调研同类项目怎么安装、更新、卸载（claude-hud、token-tracker、CCometixLine、starship、uv），结论见 [reference-projects.md](docs/research/reference-projects.md#安装更新卸载的做法对比)
+- 2026-11-30 安装命令第 ① 步：architecture.md 第六、七、八节写入分发方式和 `setup` / `uninstall` 细则；模块规则调整为「读环境变量、标准输入、当前时间」也允许在 `install/mod.rs`，「运行外部命令」改为检查 `process::Command`、`Command::new`；README 状态改为「开发中，还没有发布」（「从源码安装」一节等第 ③ 步命令做好再写，免得写出还不能用的命令）
+
 ## 进行中
 
-- 无。状态栏部分（本轮五步）已完成，下一步见「下一个会话从这里开始」第 3 条
+- 安装命令第 ② 步：`hosts/` 安装信息，`install/settings.rs`、`install/backup.rs`
 
 ## 下一个会话从这里开始
 
@@ -86,12 +91,12 @@
    - ③ 渲染：输出比对测试放 `tests/statusline.rs`，期望输出放 `tests/expected/`，颜色控制码换成能读的标记；改了显示规则后运行 `UPDATE_EXPECTED=1 cargo test` 重新生成，再逐个检查差别。作者在 Ghostty 里对照：先 `bash docs/design/display-preview.sh`，再 `cargo build --release && for f in tests/fixtures/*/doc-*.json; do h=$(basename $(dirname $f)); echo "== $f"; COLUMNS=$(tput cols) ./target/release/one-hud --host=$h < $f; done`（样本里的时刻固定在 2026-11-30，所以重置时刻可能显示为已过去而不出现）
    - ④ git：做法照 claude-hud `collector.mjs`（提交 `936d537`），实现时逐行对照源码
    - ⑤ 采集真实样本：要临时把工具的状态栏改成 `tee <采样文件> | one-hud --host=...`，会改作者的工具配置，先问作者，采完立即还原
-3. **之后**：和作者定「程序装在哪、怎么分发」，再出 `install/`（`setup`、`uninstall`）的方案
-4. **环境**：Rust 1.100.1 装在 `~/.cargo/bin`，新开的终端已在 PATH 里（Claude Code 的命令行里要先 `source ~/.cargo/env`）；本仓库的提交身份已设成 GitHub 隐私邮箱（见 CLAUDE.md「开源约定」），换电脑 clone 后要重设；HTML 阅读版脚本 `scripts/docs-html/` 只在作者本机，不入库
+3. **安装命令**：按 architecture.md 第八节细则做，四步见「当前阶段」。第 ④ 步要改作者的工具配置，先问作者；问答需要真实终端，让作者在自己的终端里运行
+4. **之后**：发版方案（`install.sh`、编译两种芯片合成一个程序、签名、苹果认证、上传 Releases），涉及公开发布，逐项问作者
+5. **环境**：Rust 1.100.1 装在 `~/.cargo/bin`，新开的终端已在 PATH 里（Claude Code 的命令行里要先 `source ~/.cargo/env`）；本仓库的提交身份已设成 GitHub 隐私邮箱（见 CLAUDE.md「开源约定」），换电脑 clone 后要重设；HTML 阅读版脚本 `scripts/docs-html/` 只在作者本机，不入库
 
 ## 待办
 
-- 程序安装位置与分发方式：待定
 - 文档语言（README 中文 / 英文 / 双语）
 - 暂不做（2026-11-30，作者没有这些环境）：采 Claude 用 API key、Claude 接 DeepSeek、Antigravity 用第三方模型的真实样本。这几种情况目前只按官方文档和推断处理：API key 用户没有额度块；接 DeepSeek 时模型名、上下文窗口大小、费用怎么报不确定；Antigravity「按模型名选额度组」没在第三方模型上验证过。有用户反馈或作者有了环境再补
 - 确认 Antigravity 订阅用户会不会出现 `cost` 字段（2026-11-30 的 Pro 样本里没有）

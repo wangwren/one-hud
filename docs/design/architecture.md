@@ -61,7 +61,7 @@
 "statusLine": { "type": "command", "command": "~/.local/bin/one-hud --host=antigravity" }
 ```
 
-- 程序路径只是示意，实际位置随分发方式确定
+- 用安装脚本装的程序固定在 `~/.local/bin/one-hud`（见第八节）；自己编译安装的，写的是程序实际所在的位置
 - 参数由安装程序写入，用户不用手敲
 - 两个工具都把命令交给 shell 执行，所以可以带参数：Claude Code 官方说明「The `command` field runs in a shell」，Antigravity 官方说明用 `sh -c` 执行。Antigravity 文档没有带参数的示例，接入时实测一次
 
@@ -129,8 +129,9 @@ one-hud/
 │   │       └── repo.rs     项目名与分支
 │   └── install/            setup、uninstall 两个命令
 │       ├── mod.rs          流程：扫描 → 列清单 → 确认 → 备份 → 写入；卸载时还原
-│       ├── backup.rs       备份与还原
-│       └── settings.rs     改工具的 settings.json：只动 statusLine 一项，其余内容和键顺序不变
+│       ├── backup.rs       备份，按工具列出备份，找出安装前的状态栏
+│       ├── settings.rs     改工具的 settings.json：只动 statusLine 一项，其余内容、键顺序、缩进、权限不变
+│       └── ui.rs           问答（Y/n、选语言）和中英文提示文字
 └── tests/
     ├── fixtures/           输入样本：真实样本脱敏后入库；照官方文档手写的叫 doc-example.json 等，和真实样本区分
     │   ├── claude/         订阅、API key、接 DeepSeek 各一份
@@ -167,8 +168,8 @@ one-hud/
 
 和外界打交道的地方也固定下来，其余代码只做计算：
 
-- 读标准输入、环境变量、当前时间：只在 `statusline.rs`，每次运行只读一次，再作为参数往下传
-- 运行外部命令：只在 `git.rs`
+- 读标准输入、环境变量、当前时间：只在两个命令的入口 `statusline.rs` 和 `install/mod.rs`，每次运行只读一次，再作为参数往下传
+- 运行外部命令：只在 `git.rs`（检查 `process::Command`、`Command::new` 这两种写法；`main.rs` 用 `std::process::ExitCode` 返回退出码不算）
 - 写文件：只在 `install/`
 - 所有路径都从传进来的用户主目录推出来，模块里不直接读 `HOME`。这样测试可以在临时目录里跑，碰不到真实配置
 
@@ -182,6 +183,14 @@ one-hud/
 
 1. 把 one-hud 程序装到固定位置。升级时路径不变，各工具的配置就不用重写
 2. 运行 `one-hud setup`：选一次显示语言 → 扫描本机装了哪些工具 → 列出清单 → 用户确认一次 → 备份原配置 → 写入
+
+**分发方式**（2026-11-30 和作者定，同类项目的做法见 [reference-projects.md](../research/reference-projects.md#安装更新卸载的做法对比)）：
+
+- 每个版本在 GitHub Releases 放一个同时支持 Apple 芯片和 Intel 芯片的程序，用作者的苹果开发者账号签名并经苹果认证，用浏览器下载也不会被系统拦截
+- 仓库里放一个固定的 `install.sh`，不随版本改：从 Releases 的「最新版本」固定链接下载程序，放到 `~/.local/bin/one-hud`，再运行 `one-hud setup`。不想运行脚本的用户可以从 Releases 手动下载
+- 更新：重跑同一条安装命令，新版覆盖同一个位置，工具配置不用动
+- 暂不做：自己更新自己的命令、后台检查新版本（后者违反「渲染不联网」）、Homebrew、crates.io、Windows
+- `install.sh` 和发版流程（编译、签名、认证、上传）单独出方案；`setup`、`uninstall` 与分发方式无关，先做
 
 清单示意：
 
@@ -200,6 +209,20 @@ one-hud/
 - 备份存整个原文件，文件名带工具名和时间（如 `claude-settings.json.20261129-1930.bak`），多次安装不互相覆盖
 - `one-hud uninstall` 只把各工具的 `statusLine` 一项改回安装前的样子，安装前没有这一项就删掉；不用备份盖回整个文件，免得冲掉用户安装之后改的其他设置。整个原文件留着备份，出事时可手动找回
 - `setup` 时还没有 one-hud 配置文件，就生成一份带注释的默认配置；已有的不动
+
+细则（2026-11-30）：
+
+- **命令**：`one-hud setup [--yes] [--replace]`、`one-hud uninstall [--yes]`
+- **语言**：`config.toml` 已存在就用里面的语言、不再问，所以重跑安装脚本更新时不会再问；不存在才问一次（默认按 `LANG` 猜）。选语言之前的提示用 `LANG` 猜出的语言
+- **清单里每个工具的动作**：没装不列；`settings.json` 读不出来（比如写了注释）跳过，并打印需要手动加的那一段；没有状态栏 → 配置；已经是 one-hud 且路径相同 → 不动；已经是 one-hud 但路径变了 → 更新路径；是别的状态栏 → 默认跳过，加 `--replace` 才替换
+- **确认**：在终端里运行时问一次；加 `--yes`，或标准输入不是终端（被脚本调用）时直接执行。直接执行时也只给没配状态栏的工具加上，替换必须显式加 `--replace`
+- **写入**：只改 `statusLine` 一项，值为 `{"type": "command", "command": "<程序路径> --host=<工具名>"}`；保持原来的键顺序、缩进、末尾换行和文件权限；先写临时文件再改名替换；`settings.json` 是链接时写到它指向的真实文件，链接保留；目录在、文件不在时新建，权限 0600
+- **程序路径**：取程序自己所在的位置，在用户主目录下的写成 `~/...`，配置里不出现用户名；有空格或特殊字符时写成加单引号的完整路径
+- **判断是不是 one-hud**：命令里同时有 `one-hud` 和 `--host=<工具名>`
+- **备份**：放 `~/.config/one-hud/backups/`，文件名 `<工具名>-settings.json.<年月日-时分秒>.bak`，同一秒重复加 `-2` 等后缀；目录权限 0700、文件 0600，因为 Claude 的配置里可能有用户写在 `env` 里的密钥。setup 和 uninstall 改文件前都先备份
+- **卸载时安装前的状态栏从哪来**：这个工具最近一份「状态栏不是 one-hud」的备份里的 `statusLine`；那份备份里没有这一项就删掉；一份备份都没有时只删掉 one-hud 的配置，并提示备份目录。不另建记录文件
+- **卸载最后**问是否同时删除程序和 `~/.config/one-hud/`（含备份），默认不删；加 `--yes` 或不在终端里运行时也不删，只打印删除用的命令
+- **退出码**：`setup`、`uninstall` 成功返回 0，失败返回 1 并打印原因；状态栏命令仍然任何情况都返回 0
 
 ## 九、平台（已定）
 
