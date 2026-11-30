@@ -26,10 +26,8 @@ use settings::Settings;
 use ui::Text;
 
 pub struct Options {
-    /// 不问，直接执行
+    /// 不提问，全部用默认答案（setup 会替换已有状态栏，uninstall 不删程序）
     pub yes: bool,
-    /// 替换别的状态栏（只对 setup 有用）
-    pub replace: bool,
 }
 
 /// 两个命令都用到的外部信息。

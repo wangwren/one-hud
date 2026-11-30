@@ -21,6 +21,7 @@ pub fn setup(opts: &Options) -> Result<(), String> {
     }
     say(&ui::text(lang, Text::Found(hosts.len())));
     let mut todo = Vec::new();
+    let mut conflicts = Vec::new();
     for (host, path) in hosts {
         let name = host.display_name();
         let settings = match Settings::read(&path) {
@@ -55,11 +56,16 @@ pub fn setup(opts: &Options) -> Result<(), String> {
             }
             Some(current) => {
                 let old = describe(current);
-                if opts.replace {
-                    say(&row(name, &ui::line(lang, Line::Replace(&old))));
-                    todo.push((host, settings, wanted));
-                } else {
-                    say(&row(name, &ui::line(lang, Line::SkipOther(&old))));
+                match on_conflict(ctx.interactive, opts.yes) {
+                    OnConflict::Ask => {
+                        say(&row(name, &ui::line(lang, Line::HasOther(&old))));
+                        conflicts.push((host, settings, wanted));
+                    }
+                    OnConflict::Replace => {
+                        say(&row(name, &ui::line(lang, Line::Replace(&old))));
+                        todo.push((host, settings, wanted));
+                    }
+                    OnConflict::Skip => say(&row(name, &ui::line(lang, Line::SkipOther(&old)))),
                 }
                 continue;
             }
@@ -67,6 +73,13 @@ pub fn setup(opts: &Options) -> Result<(), String> {
         say(&row(name, &ui::line(lang, line)));
         if let Some(value) = new_value {
             todo.push((host, settings, value));
+        }
+    }
+    // 列完清单，再逐个问已有别的状态栏的工具要不要替换，直接回车 = 替换
+    for (host, settings, wanted) in conflicts {
+        let question = ui::text(lang, Text::ReplaceAsk(host.display_name()));
+        if ui::parse_yes(&ctx.ask(&question), true) {
+            todo.push((host, settings, wanted));
         }
     }
     if todo.is_empty() {
@@ -93,6 +106,27 @@ pub fn setup(opts: &Options) -> Result<(), String> {
         Text::TakesEffect(&ctx.show(&ctx.config_file())),
     ));
     finish(ok)
+}
+
+/// 已经在用别的状态栏时怎么办。
+#[derive(Debug, PartialEq)]
+enum OnConflict {
+    /// 在终端里运行：问用户
+    Ask,
+    /// 加了 `--yes`：按默认答案替换
+    Replace,
+    /// 被脚本调用、没法提问：跳过，不静默覆盖
+    Skip,
+}
+
+fn on_conflict(interactive: bool, yes: bool) -> OnConflict {
+    if yes {
+        OnConflict::Replace
+    } else if interactive {
+        OnConflict::Ask
+    } else {
+        OnConflict::Skip
+    }
 }
 
 /// `config.toml` 已存在就用里面的语言、不再问；不存在才问一次，然后生成它。
@@ -137,4 +171,21 @@ fn describe(status_line: &Value) -> String {
         None => status_line.to_string(),
     };
     ui::summary(&sanitize(&raw))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn conflict_handling() {
+        assert_eq!(on_conflict(true, false), OnConflict::Ask);
+        assert_eq!(on_conflict(true, true), OnConflict::Replace);
+        assert_eq!(on_conflict(false, true), OnConflict::Replace);
+        assert_eq!(
+            on_conflict(false, false),
+            OnConflict::Skip,
+            "没法提问时不静默覆盖"
+        );
+    }
 }

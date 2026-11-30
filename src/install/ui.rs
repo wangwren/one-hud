@@ -7,6 +7,8 @@ pub enum Line<'a> {
     Add,
     AlreadyDone,
     UpdatePath,
+    /// 已有别的状态栏，列完清单后再问
+    HasOther(&'a str),
     Replace(&'a str),
     SkipOther(&'a str),
     Unreadable,
@@ -28,11 +30,13 @@ pub fn line(lang: Lang, line: Line) -> String {
         Line::Replace(old) => {
             format!("has a status line ({old}) → will replace, original backed up")
         }
+        Line::HasOther(old) if zh => format!("已有状态栏（{old}）"),
+        Line::HasOther(old) => format!("has a status line ({old})"),
         Line::SkipOther(old) if zh => {
-            format!("已有状态栏（{old}）→ 跳过（加 --replace 可替换，原配置会备份）")
+            format!("已有状态栏（{old}）→ 跳过（要替换，请在终端里运行 one-hud setup）")
         }
         Line::SkipOther(old) => format!(
-            "has a status line ({old}) → skipped (use --replace to replace it; the original is backed up)"
+            "has a status line ({old}) → skipped (to replace it, run `one-hud setup` in a terminal)"
         ),
         Line::Unreadable if zh => "配置文件不是标准 JSON（可能写了注释）→ 跳过".into(),
         Line::Unreadable => "settings file is not plain JSON (comments?) → skipped".into(),
@@ -57,6 +61,7 @@ pub enum Text<'a> {
     NothingToDo,
     Continue,
     Cancelled,
+    ReplaceAsk(&'a str),
     ManualSnippet(&'a str, &'a str),
     Configured(&'a str, Option<&'a str>),
     Failed(&'a str, &'a str),
@@ -94,6 +99,13 @@ pub fn text(lang: Lang, text: Text) -> String {
         Text::Continue => "Continue? [Y/n] ".into(),
         Text::Cancelled if zh => "已取消，什么都没改。".into(),
         Text::Cancelled => "Cancelled; nothing changed.".into(),
+        Text::ReplaceAsk(name) if zh => format!(
+            "{name} 已经在用别的状态栏，换成 one-hud 吗？原配置会先备份，one-hud uninstall 可原样还原 [Y/n] "
+        ),
+        Text::ReplaceAsk(name) => format!(
+            "{name} already has a status line. Switch it to one-hud? The original is backed up first \
+             and `one-hud uninstall` restores it [Y/n] "
+        ),
         Text::ManualSnippet(path, snippet) if zh => {
             format!("    如需使用，请手动在 {path} 里加上：\n    {snippet}")
         }

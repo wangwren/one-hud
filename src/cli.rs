@@ -10,9 +10,9 @@ const HELP: &str = "\
 one-hud - a unified status line for AI coding CLIs
 
 Usage:
-  one-hud setup [--yes] [--replace]    Point Claude Code / Antigravity CLI at one-hud
-                                       (--replace: replace an existing status line, backed up first)
+  one-hud setup [--yes]                Point Claude Code / Antigravity CLI at one-hud
   one-hud uninstall [--yes]            Restore the status lines from before one-hud
+                                       (--yes: don't ask, use the default answers)
   one-hud --host=<claude|antigravity>  Read the status JSON from stdin, print the status line
   one-hud --version                    Print the version
   one-hud --help                       Print this help";
@@ -20,7 +20,7 @@ Usage:
 #[derive(Debug, PartialEq)]
 enum Command {
     Statusline { host: Option<String> },
-    Setup { yes: bool, replace: bool },
+    Setup { yes: bool },
     Uninstall { yes: bool },
     Version,
     Help,
@@ -30,15 +30,8 @@ enum Command {
 pub fn run(args: &[String]) -> ExitCode {
     match parse(args) {
         Command::Statusline { host } => statusline::run(host.as_deref()),
-        Command::Setup { yes, replace } => {
-            return finish(install::setup(&Options { yes, replace }));
-        }
-        Command::Uninstall { yes } => {
-            return finish(install::uninstall(&Options {
-                yes,
-                replace: false,
-            }));
-        }
+        Command::Setup { yes } => return finish(install::setup(&Options { yes })),
+        Command::Uninstall { yes } => return finish(install::uninstall(&Options { yes })),
         Command::Version => print_line(&format!("one-hud {}", env!("CARGO_PKG_VERSION"))),
         Command::Help => print_line(HELP),
     }
@@ -71,7 +64,6 @@ fn parse(args: &[String]) -> Command {
         Some("setup") => {
             return Command::Setup {
                 yes: has_flag(args, "--yes"),
-                replace: has_flag(args, "--replace"),
             };
         }
         Some("uninstall") => {
@@ -157,20 +149,8 @@ mod tests {
 
     #[test]
     fn install_commands() {
-        assert_eq!(
-            parse(&args(&["setup"])),
-            Command::Setup {
-                yes: false,
-                replace: false
-            }
-        );
-        assert_eq!(
-            parse(&args(&["setup", "--replace", "-y"])),
-            Command::Setup {
-                yes: true,
-                replace: true
-            }
-        );
+        assert_eq!(parse(&args(&["setup"])), Command::Setup { yes: false });
+        assert_eq!(parse(&args(&["setup", "-y"])), Command::Setup { yes: true });
         assert_eq!(
             parse(&args(&["uninstall", "--yes"])),
             Command::Uninstall { yes: true }

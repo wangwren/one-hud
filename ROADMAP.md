@@ -38,7 +38,7 @@
 - 2026-11-30 第一版先做状态栏，安装命令另出方案；Antigravity 的转换提前到和 Claude 一起做，好同时对着两种输入设计快照
 - 2026-11-30 代码注释用中文；`--help` 提示文字用英文；每完成一步提交一次（不推送）
 - 2026-11-30 分发方式：GitHub Releases 放签名并经苹果认证的程序（作者有苹果开发者账号），仓库里放固定的 `install.sh`，程序固定在 `~/.local/bin/one-hud`，重跑脚本即更新；暂不做自更新命令、后台检查新版、Homebrew、crates.io、Windows。依据是同类项目调研（reference-projects.md「安装、更新、卸载的做法对比」）
-- 2026-11-30 `setup` / `uninstall` 细则见 architecture.md 第八节：不在终端里运行时 setup 直接执行，但替换已有状态栏必须加 `--replace`；uninstall 从备份里找安装前的状态栏，默认不删程序和配置目录
+- 2026-11-30 `setup` / `uninstall` 细则见 architecture.md 第八节：已有别的状态栏时在终端里逐个问要不要替换，直接回车 = 替换；没法提问时跳过；去掉原定的 `--replace` 参数（作者指出普通用户不会知道它）；uninstall 从备份里找安装前的状态栏，默认不删程序和配置目录
 - 2026-11-30 时区维持原规则：先读环境变量 `TZ`，没设才用系统设置。作者环境里设了 `TZ=America/Los_Angeles`，状态栏显示洛杉矶时间，作者确认按环境变量来
 - 2026-11-30 Antigravity 只显示当前模型对应的那组额度（Gemini 组或第三方组），作者从三种方案里选定
 - 2026-11-30 显示细则补充（display.md）：大数字去掉末尾 `.0`；百分比四舍五入、没到 100 最多显示 99%；变窄时丢块顺序补全；不认识的 Antigravity 额度分组照原名显示
@@ -82,6 +82,7 @@
 
 - 2026-11-30 安装命令第 ②、③ 步（合并成一次提交：第 ② 步的函数要到第 ③ 步才被调用，单独提交编译器会报「没用到」）：`hosts/` 加安装信息（`display_name`、`config_dir`）；`install/settings.rs` 只改 `statusLine` 一项，保持键顺序、缩进、末尾换行、权限，先写临时文件再替换，`settings.json` 是链接时改它指向的文件；`install/backup.rs` 备份（目录 0700、文件 0600）并从备份找安装前的状态栏；`install/setup.rs`、`uninstall.rs`、`ui.rs`（中英文提示）、`mod.rs`（共用部分）；`cli.rs` 加 `setup`、`uninstall` 子命令，`main.rs` 改为返回退出码。`install/mod.rs` 一度写到 370 行，按约定拆成 `setup.rs`、`uninstall.rs`，已同步 architecture.md 第六节。README 补「安装」一节
 - 实现中补的一条规则：setup 新建配置文件时也存一份空配置 `{}` 当备份，卸载时才能如实提示「安装前没有状态栏」，而不是「没找到备份」
+- 2026-11-30 按作者意见去掉 `--replace`：已有别的状态栏时，在终端里逐个问「换成 one-hud 吗？」，直接回车 = 替换；`--yes` 改为「不提问、全部用默认答案」；被脚本调用又没加 `--yes` 时跳过并提示在终端里运行 `one-hud setup`。architecture.md 第八节、README 已同步
 
 ## 进行中
 
@@ -120,6 +121,7 @@
 
 ## 最近验证
 
+- 2026-11-30 去掉 `--replace` 后：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 89 个测试全过。在终端里逐个提问的流程自动测试覆盖不到（测试里标准输入不是终端），用 Python 开假终端、看到提问再逐句回答走了一遍：选语言 1 后全程中文；替换问题回车 → 替换，随后 uninstall 两次回车 → Claude 配置和安装前逐字节一致、程序没被删；替换问题答 n → Claude 配置没动。注意：用 macOS 的 `script` 命令一次把全部回答塞进去会错位一格，不能用它测
 - 2026-11-30 安装命令第 ②、③ 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 88 个测试全过。`tests/install.rs` 11 项直接运行程序：已有别的状态栏时默认跳过且文件逐字节不变；`--replace` 后只换了 `statusLine`，4 空格缩进、键顺序、权限 0644 不变，备份 0600、备份目录 0700；随后 `uninstall` 文件和 setup 前逐字节一致；安装后用户改的设置卸载时保留；新建、带注释、重复运行、程序换位置（保留 `padding`）、链接、`CLAUDE_CONFIG_DIR`、`config.toml` 生成与保留、没有工具、没有 `HOME` 都覆盖。用假的用户主目录手动运行看过中文提示的排版
 - 2026-11-30 真实样本：两个工具的状态栏命令带参数、前面接管道都能正常运行，作者截图里两边都正常显示两行。修改 Antigravity 额度分组和模型名后，`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 63 个测试全过；新增两份真实样本的输出比对，原有 16 份期望输出没有变化。用最新采到的 Antigravity 输入重跑，第二行变成 `Context … 2% │ 5h … 0% resets 07:00 (4h 38m) │ Weekly … 6% resets Wed 23:18`
 - 2026-11-30 第 ④ 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 60 个测试全过。`tests/git.rs` 在临时目录建真实仓库，测干净、有改动、只有新文件、没在分支上、还没有提交、不是仓库；另有两项安全测试：先用普通 git 命令确认仓库配置里的 filter 驱动和 fsmonitor 确实会执行命令，再确认 one-hud 查的时候不执行；查完 `.git/index` 的内容和修改时间都没变。耗时（发布版，含 git，每次运行）：one-hud 仓库约 25 毫秒，Homebrew 仓库（3428 个文件）约 35 毫秒，临时造的 5 万个文件的仓库约 167 毫秒

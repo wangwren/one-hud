@@ -1,5 +1,6 @@
 //! 安装与卸载：直接运行编译好的程序，`HOME` 指向临时目录，在里面造出两个工具的配置。
-//! 标准输入不是终端，所以程序不提问，按「被脚本调用」的规则直接执行。
+//! 标准输入不是终端，所以程序不提问：没加 `--yes` 时按「被脚本调用」的规则处理，
+//! 加了 `--yes` 时全部用默认答案。在终端里逐个提问的流程要人来测。
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -99,19 +100,22 @@ fn keeps_other_status_line_by_default() {
     home.write(".claude/settings.json", OTHER);
     let (ok, out) = home.run(&["setup"], &[]);
     assert!(ok);
-    assert!(out.contains("skipped (use --replace"), "{out}");
+    assert!(
+        out.contains("skipped (to replace it, run `one-hud setup` in a terminal)"),
+        "被脚本调用时没法提问，不静默覆盖：{out}"
+    );
     assert_eq!(home.read(".claude/settings.json"), OTHER);
     assert!(home.backups().is_empty());
 }
 
 #[test]
-fn replace_then_uninstall_restores_exactly() {
+fn yes_replaces_then_uninstall_restores_exactly() {
     let home = Home::new("replace");
     let settings = ".claude/settings.json";
     home.write(settings, OTHER);
     fs::set_permissions(home.path(settings), fs::Permissions::from_mode(0o644)).unwrap();
 
-    let (ok, out) = home.run(&["setup", "--replace"], &[]);
+    let (ok, out) = home.run(&["setup", "--yes"], &[]);
     assert!(ok, "{out}");
     let expected = OTHER.replace("node /x/claude-hud.js", &one_hud_command("claude"));
     assert_eq!(
@@ -145,7 +149,7 @@ fn uninstall_keeps_changes_made_after_setup() {
     let home = Home::new("later-change");
     let settings = ".claude/settings.json";
     home.write(settings, OTHER);
-    home.run(&["setup", "--replace"], &[]);
+    home.run(&["setup", "--yes"], &[]);
     let changed = home.read(settings).replace(
         "\"theme\": \"dark\"",
         "\"theme\": \"light\",\n    \"model\": \"opus\"",
