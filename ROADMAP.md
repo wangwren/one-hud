@@ -84,9 +84,12 @@
 - 实现中补的一条规则：setup 新建配置文件时也存一份空配置 `{}` 当备份，卸载时才能如实提示「安装前没有状态栏」，而不是「没找到备份」
 - 2026-11-30 按作者意见去掉 `--replace`：已有别的状态栏时，在终端里逐个问「换成 one-hud 吗？」，直接回车 = 替换；`--yes` 改为「不提问、全部用默认答案」；被脚本调用又没加 `--yes` 时跳过并提示在终端里运行 `one-hud setup`。architecture.md 第八节、README 已同步
 
+- 2026-11-30 安装命令第 ④ 步第一轮实测（作者电脑，Ghostty）：`cargo install --path .` 后作者运行 `one-hud setup`，两个工具都写成 `~/.cargo/bin/one-hud --host=…`，备份目录 0700、文件 0600；`one-hud uninstall` 后两个工具的配置都和安装前逐字节一致；作者在删除提问答 y，程序和 `~/.config/one-hud` 被删除。作者指出两个问题：setup 要按两次 y（「替换吗」+「继续」），以及没法只卸载其中一个工具
+- 2026-11-30 据此改为编号挑选（作者从「编号选择」和「方向键打勾」里选定前者）：setup、uninstall 都列带编号的清单，只问一个问题，直接回车 = 全部、输入编号只选部分、0 取消、看不懂重问、Ctrl-D 算取消；uninstall 只在所有工具都不再用 one-hud 时才问删除程序（配置文件读不出来但写着 one-hud 的也算在用）。architecture.md 第八节、README 已同步
+
 ## 进行中
 
-- 安装命令第 ④ 步：在作者电脑上实测。要改作者的 Claude 配置，先问作者；问答需要真实终端，让作者在自己的终端里运行
+- 安装命令第 ④ 步第二轮实测：用编号挑选的新版本，请作者在自己的终端里再跑一遍 setup、uninstall
 
 ## 下一个会话从这里开始
 
@@ -121,6 +124,7 @@
 
 ## 最近验证
 
+- 2026-11-30 编号挑选：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 92 个测试全过（新增：挑选回答解析、提问文字、「还有工具读不出来但写着 one-hud 时不提删除程序」）。用假终端逐句回答走了五种情况：setup 只选 2 → Claude 没动；再 setup 回车 → Claude 被替换，已配置的 Antigravity 不编号；uninstall 先输错再选 1 → 重问一次，Claude 逐字节还原，提示 Antigravity 还在用、不问删除程序；再 uninstall 回车 → Antigravity 逐字节还原，删除提问回车不删；setup 输 0 → 两边都没动
 - 2026-11-30 去掉 `--replace` 后：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 89 个测试全过。在终端里逐个提问的流程自动测试覆盖不到（测试里标准输入不是终端），用 Python 开假终端、看到提问再逐句回答走了一遍：选语言 1 后全程中文；替换问题回车 → 替换，随后 uninstall 两次回车 → Claude 配置和安装前逐字节一致、程序没被删；替换问题答 n → Claude 配置没动。注意：用 macOS 的 `script` 命令一次把全部回答塞进去会错位一格，不能用它测
 - 2026-11-30 安装命令第 ②、③ 步：`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 88 个测试全过。`tests/install.rs` 11 项直接运行程序：已有别的状态栏时默认跳过且文件逐字节不变；`--replace` 后只换了 `statusLine`，4 空格缩进、键顺序、权限 0644 不变，备份 0600、备份目录 0700；随后 `uninstall` 文件和 setup 前逐字节一致；安装后用户改的设置卸载时保留；新建、带注释、重复运行、程序换位置（保留 `padding`）、链接、`CLAUDE_CONFIG_DIR`、`config.toml` 生成与保留、没有工具、没有 `HOME` 都覆盖。用假的用户主目录手动运行看过中文提示的排版
 - 2026-11-30 真实样本：两个工具的状态栏命令带参数、前面接管道都能正常运行，作者截图里两边都正常显示两行。修改 Antigravity 额度分组和模型名后，`cargo fmt --check`、`cargo clippy --all-targets -- -D warnings` 无警告，`cargo test` 63 个测试全过；新增两份真实样本的输出比对，原有 16 份期望输出没有变化。用最新采到的 Antigravity 输入重跑，第二行变成 `Context … 2% │ 5h … 0% resets 07:00 (4h 38m) │ Weekly … 6% resets Wed 23:18`

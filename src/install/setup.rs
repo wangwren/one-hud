@@ -1,4 +1,4 @@
-//! `one-hud setup`：选语言 → 扫描 → 列清单 → 确认 → 写入。规则见 docs/design/architecture.md 第八节。
+//! `one-hud setup`：选语言 → 扫描 → 列出带编号的清单 → 挑选 → 写入。规则见 docs/design/architecture.md 第八节。
 
 use std::fs;
 use std::os::unix::fs::DirBuilderExt;
@@ -9,7 +9,11 @@ use super::settings::{self, ReadError, Settings};
 use super::ui::{self, Line, Text};
 use super::{Context, Options, finish, row, say};
 use crate::config::{Config, Lang};
+use crate::hosts::Host;
 use crate::sanitize::sanitize;
+
+/// 要改动的一个工具：(工具, 配置文件, 新的 statusLine)。
+type Item = (&'static dyn Host, Settings, Value);
 
 pub fn setup(opts: &Options) -> Result<(), String> {
     let ctx = Context::read()?;
@@ -20,14 +24,19 @@ pub fn setup(opts: &Options) -> Result<(), String> {
         return Ok(());
     }
     say(&ui::text(lang, Text::Found(hosts.len())));
-    let mut todo = Vec::new();
-    let mut conflicts = Vec::new();
+    // 要改动的工具，清单里按这个顺序编号
+    let mut todo: Vec<Item> = Vec::new();
+    let list = |todo: &mut Vec<Item>, name: &str, line: Line, item: Option<Item>| {
+        let number = item.is_some().then_some(todo.len() + 1);
+        say(&row(number, name, &ui::line(lang, line)));
+        todo.extend(item);
+    };
     for (host, path) in hosts {
         let name = host.display_name();
         let settings = match Settings::read(&path) {
             Ok(settings) => settings,
             Err(ReadError::NotJsonObject) => {
-                say(&row(name, &ui::line(lang, Line::Unreadable)));
+                list(&mut todo, name, Line::Unreadable, None);
                 let wanted = settings::one_hud_status_line(&ctx.program, host.name());
                 let snippet = format!("\"statusLine\": {wanted}");
                 say(&ui::text(
@@ -42,56 +51,52 @@ pub fn setup(opts: &Options) -> Result<(), String> {
             }
         };
         let wanted = settings::one_hud_status_line(&ctx.program, host.name());
-        let (line, new_value) = match settings.status_line() {
-            None => (Line::Add, Some(wanted)),
-            Some(current) if settings::is_one_hud(current, host.name()) => {
+        match settings.status_line().cloned() {
+            None => list(&mut todo, name, Line::Add, Some((host, settings, wanted))),
+            Some(current) if settings::is_one_hud(&current, host.name()) => {
                 if current.get("command") == wanted.get("command") {
-                    (Line::AlreadyDone, None)
+                    list(&mut todo, name, Line::AlreadyDone, None);
                 } else {
                     // 只换程序路径，用户在这一项里加的其他设置（如 padding）保留
-                    let mut updated = current.clone();
+                    let mut updated = current;
                     updated["command"] = wanted["command"].clone();
-                    (Line::UpdatePath, Some(updated))
+                    list(
+                        &mut todo,
+                        name,
+                        Line::UpdatePath,
+                        Some((host, settings, updated)),
+                    );
                 }
             }
             Some(current) => {
-                let old = describe(current);
-                match on_conflict(ctx.interactive, opts.yes) {
-                    OnConflict::Ask => {
-                        say(&row(name, &ui::line(lang, Line::HasOther(&old))));
-                        conflicts.push((host, settings, wanted));
-                    }
-                    OnConflict::Replace => {
-                        say(&row(name, &ui::line(lang, Line::Replace(&old))));
-                        todo.push((host, settings, wanted));
-                    }
-                    OnConflict::Skip => say(&row(name, &ui::line(lang, Line::SkipOther(&old)))),
+                let old = describe(&current);
+                if replaces_others(ctx.interactive, opts.yes) {
+                    list(
+                        &mut todo,
+                        name,
+                        Line::Replace(&old),
+                        Some((host, settings, wanted)),
+                    );
+                } else {
+                    list(&mut todo, name, Line::SkipOther(&old), None);
                 }
-                continue;
             }
-        };
-        say(&row(name, &ui::line(lang, line)));
-        if let Some(value) = new_value {
-            todo.push((host, settings, value));
-        }
-    }
-    // 列完清单，再逐个问已有别的状态栏的工具要不要替换，直接回车 = 替换
-    for (host, settings, wanted) in conflicts {
-        let question = ui::text(lang, Text::ReplaceAsk(host.display_name()));
-        if ui::parse_yes(&ctx.ask(&question), true) {
-            todo.push((host, settings, wanted));
         }
     }
     if todo.is_empty() {
         say(&ui::text(lang, Text::NothingToDo));
         return Ok(());
     }
-    if !ctx.confirm(lang, opts) {
+    let chosen = ctx.choose(lang, opts, false, todo.len());
+    if chosen.is_empty() {
         say(&ui::text(lang, Text::Cancelled));
         return Ok(());
     }
     let mut ok = true;
-    for (host, mut settings, value) in todo {
+    for (i, (host, mut settings, value)) in todo.into_iter().enumerate() {
+        if !chosen.contains(&i) {
+            continue;
+        }
         let name = host.display_name();
         match ctx.apply(host, &mut settings, Some(value)) {
             Ok(backup) => say(&ui::text(lang, Text::Configured(name, backup.as_deref()))),
@@ -108,25 +113,10 @@ pub fn setup(opts: &Options) -> Result<(), String> {
     finish(ok)
 }
 
-/// 已经在用别的状态栏时怎么办。
-#[derive(Debug, PartialEq)]
-enum OnConflict {
-    /// 在终端里运行：问用户
-    Ask,
-    /// 加了 `--yes`：按默认答案替换
-    Replace,
-    /// 被脚本调用、没法提问：跳过，不静默覆盖
-    Skip,
-}
-
-fn on_conflict(interactive: bool, yes: bool) -> OnConflict {
-    if yes {
-        OnConflict::Replace
-    } else if interactive {
-        OnConflict::Ask
-    } else {
-        OnConflict::Skip
-    }
+/// 已经在用别的状态栏时，能不能列进清单替换：在终端里运行（用户会挑选）或加了 `--yes` 才能；
+/// 被脚本调用、没法表态时跳过，不静默覆盖。
+fn replaces_others(interactive: bool, yes: bool) -> bool {
+    interactive || yes
 }
 
 /// `config.toml` 已存在就用里面的语言、不再问；不存在才问一次，然后生成它。
@@ -137,7 +127,8 @@ fn language(ctx: &Context, opts: &Options) -> Result<Lang, String> {
     }
     let guessed = Config::load(None, ctx.lang_env.as_deref()).lang;
     let lang = if ctx.interactive && !opts.yes {
-        ui::parse_language(&ctx.ask(&ui::language_prompt(guessed)), guessed)
+        ctx.ask(&ui::language_prompt(guessed))
+            .map_or(guessed, |answer| ui::parse_language(&answer, guessed))
     } else {
         guessed
     };
@@ -178,14 +169,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn conflict_handling() {
-        assert_eq!(on_conflict(true, false), OnConflict::Ask);
-        assert_eq!(on_conflict(true, true), OnConflict::Replace);
-        assert_eq!(on_conflict(false, true), OnConflict::Replace);
-        assert_eq!(
-            on_conflict(false, false),
-            OnConflict::Skip,
-            "没法提问时不静默覆盖"
-        );
+    fn replacing_needs_a_chance_to_say_no() {
+        assert!(replaces_others(true, false));
+        assert!(replaces_others(false, true));
+        assert!(!replaces_others(false, false), "没法提问时不静默覆盖");
     }
 }

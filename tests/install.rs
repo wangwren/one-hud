@@ -229,7 +229,7 @@ fn moved_program_updates_only_the_path() {
         "{\n  \"statusLine\": {\n    \"type\": \"command\",\n    \"command\": \"~/old/one-hud --host=claude\",\n    \"padding\": 1\n  }\n}\n",
     );
     let (_, out) = home.run(&["setup"], &[]);
-    assert!(out.contains("will update the path"), "{out}");
+    assert!(out.contains("→ update the path"), "{out}");
     let written: serde_json::Value =
         serde_json::from_str(&home.read(".claude/settings.json")).unwrap();
     assert_eq!(written["statusLine"]["command"], one_hud_command("claude"));
@@ -307,4 +307,25 @@ fn no_tools_and_no_home() {
 
     let (ok, _) = home.run(&["setup"], &[("HOME", "")]);
     assert!(!ok, "没有 HOME 时报错，退出码 1");
+}
+
+#[test]
+fn program_is_kept_while_a_tool_still_uses_it() {
+    let home = Home::new("still-in-use");
+    home.write(".claude/settings.json", OTHER);
+    home.run(&["setup", "--yes"], &[]);
+    // Antigravity 的配置写了注释，读不出来，但里面配着 one-hud
+    home.write(
+        ".gemini/antigravity-cli/settings.json",
+        "{\n  // mine\n  \"statusLine\": {\"command\": \"one-hud --host=antigravity\"}\n}\n",
+    );
+    let (ok, out) = home.run(&["uninstall"], &[]);
+    assert!(ok, "{out}");
+    assert_eq!(home.read(".claude/settings.json"), OTHER);
+    assert!(
+        out.contains("Remove the statusLine entry"),
+        "提示手动删除：{out}"
+    );
+    assert!(out.contains("Antigravity CLI still use one-hud"), "{out}");
+    assert!(!out.contains("rm -r"), "还有工具在用，不提删除程序：{out}");
 }

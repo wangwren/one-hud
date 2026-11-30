@@ -23,7 +23,7 @@ use serde_json::Value;
 use crate::config::{self, Config, Lang};
 use crate::hosts::{HOSTS, Host};
 use settings::Settings;
-use ui::Text;
+use ui::{Selection, Text};
 
 pub struct Options {
     /// 不提问，全部用默认答案（setup 会替换已有状态栏，uninstall 不删程序）
@@ -117,20 +117,39 @@ impl Context {
             .collect()
     }
 
-    fn confirm(&self, lang: Lang, opts: &Options) -> bool {
+    /// 从带编号的清单里挑选，返回选中的下标（从 0 开始）；空表示取消。
+    /// 加 `--yes` 或不在终端里运行时不问，全选。看不懂的回答重新问，最多三次。
+    fn choose(&self, lang: Lang, opts: &Options, restore: bool, count: usize) -> Vec<usize> {
         if opts.yes || !self.interactive {
-            return true;
+            return (0..count).collect();
         }
-        ui::parse_yes(&self.ask(&ui::text(lang, Text::Continue)), true)
+        for _ in 0..3 {
+            let Some(answer) = self.ask(&ui::text(lang, Text::Choose { restore, count })) else {
+                return Vec::new();
+            };
+            match ui::parse_selection(&answer, count) {
+                Selection::All => return (0..count).collect(),
+                Selection::Cancel => return Vec::new(),
+                Selection::Some(picked) => return picked,
+                Selection::Invalid => say(&ui::text(lang, Text::Unclear)),
+            }
+        }
+        Vec::new()
     }
 
-    fn ask(&self, prompt: &str) -> String {
+    /// 打印提问，读一行回答。按 Ctrl-D 结束输入或读取出错时返回空。
+    fn ask(&self, prompt: &str) -> Option<String> {
         let mut out = io::stdout();
         let _ = write!(out, "{prompt}");
         let _ = out.flush();
         let mut answer = String::new();
-        let _ = io::stdin().read_line(&mut answer);
-        answer
+        match io::stdin().read_line(&mut answer) {
+            Ok(0) | Err(_) => {
+                say("");
+                None
+            }
+            Ok(_) => Some(answer),
+        }
     }
 
     /// 改一个工具的状态栏：先备份原文件，再只改 `statusLine` 一项。
@@ -152,8 +171,10 @@ impl Context {
     }
 }
 
-fn row(name: &str, line: &str) -> String {
-    format!("  {name:<16} {line}")
+/// 清单的一行：要改动的工具带编号，不改动的留空对齐。
+fn row(number: Option<usize>, name: &str, line: &str) -> String {
+    let tag = number.map_or_else(String::new, |n| format!("{n})"));
+    format!("  {tag:<3} {name:<16} {line}")
 }
 
 /// 打印一行；写失败（比如输出被关掉）直接忽略。
