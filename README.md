@@ -30,8 +30,6 @@ curl -fsSL https://github.com/wangwren/one-hud/releases/latest/download/install.
 
 安装脚本不会改你的 shell 配置文件。`~/.local/bin` 不在 PATH 里时，它会告诉你要往 `~/.zshrc` 里加哪一行，加了才能在终端里直接输入 `one-hud`；不加也不影响状态栏。
 
-命令一直没有反应、或者提示下载失败，多半是连不上 GitHub。如果你用代理，先在这个终端里设置再运行，例如 `export https_proxy=http://127.0.0.1:7890`（端口换成你自己代理的）。
-
 **更新**：再运行一遍上面那条命令。新版覆盖同一个位置，各工具的配置不用动。
 
 **卸载**：运行 `one-hud uninstall`。可以只选其中几个工具，把它们的状态栏还原成安装前的样子，其余设置不动；所有工具都还原后，会问是否一并删除程序和 `~/.config/one-hud/`，直接回车就删。
