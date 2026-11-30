@@ -26,7 +26,7 @@ use settings::Settings;
 use ui::{Selection, Text};
 
 pub struct Options {
-    /// 不提问，全部用默认答案（setup 会替换已有状态栏，uninstall 不删程序）
+    /// 不提问，全部用默认答案（setup 会替换已有状态栏；uninstall 全部还原后删除程序和配置目录）
     pub yes: bool,
 }
 

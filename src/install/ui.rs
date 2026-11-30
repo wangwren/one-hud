@@ -135,10 +135,10 @@ pub fn text(lang: Lang, text: Text) -> String {
             format!("{names} still use one-hud; the program and config directory are kept.")
         }
         Text::DeleteAsk(program, dir) if zh => {
-            format!("是否同时删除程序 {program} 和配置目录 {dir}（含备份）？[y/N] ")
+            format!("是否同时删除程序 {program} 和配置目录 {dir}（含备份）？[Y/n] ")
         }
         Text::DeleteAsk(program, dir) => {
-            format!("Also delete the program {program} and {dir} (including backups)? [y/N] ")
+            format!("Also delete the program {program} and {dir} (including backups)? [Y/n] ")
         }
         Text::DeleteHint(program, dir) if zh => {
             format!("程序和配置目录还在，如需彻底删除：\n  rm {program}\n  rm -r {dir}")

@@ -108,14 +108,19 @@ fn uses_one_hud(host: &dyn Host, path: &Path) -> bool {
     }
 }
 
-/// 卸载最后：问是否删除程序和配置目录，默认不删；不问的情况下只打印删除用的命令。
+/// 卸载最后：问是否删除程序和配置目录，直接回车 = 删除。只在所有工具都已还原、
+/// 备份用不上时才会走到这里。加 `--yes` 按默认答案删除；被脚本调用又没加 `--yes` 时
+/// 没法确认，不删，只打印删除用的命令。
 fn offer_delete(ctx: &Context, lang: Lang, opts: &Options) {
     let (program, dir) = (ctx.show(&ctx.program_path), ctx.show(&ctx.dir));
-    let delete = ctx.interactive
-        && !opts.yes
-        && ctx
-            .ask(&ui::text(lang, Text::DeleteAsk(&program, &dir)))
-            .is_some_and(|answer| ui::parse_yes(&answer, false));
+    let delete = if opts.yes {
+        true
+    } else if ctx.interactive {
+        ctx.ask(&ui::text(lang, Text::DeleteAsk(&program, &dir)))
+            .is_some_and(|answer| ui::parse_yes(&answer, true))
+    } else {
+        false
+    };
     if !delete {
         say(&ui::text(lang, Text::DeleteHint(&program, &dir)));
         return;
